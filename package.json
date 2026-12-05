@@ -1,15 +1,17 @@
 {
-  "name": "orca",
+  "name": "orca-lite",
   "version": "1.4.214",
-  "description": "Next-gen IDE for parallel agentic development",
+  "private": true,
+  "description": "Headless web and API fork of Orca",
   "homepage": "https://github.com/stablyai/orca",
   "author": "stablyai",
   "bin": {
-    "orca": "./out/cli/index.js",
-    "orca-dev": "./config/scripts/development/launch/orca-dev.mjs"
+    "orca-lite": "./bin/orca-lite.mjs"
   },
-  "main": "./out/main/index.js",
   "scripts": {
+    "lite:build": "pnpm run build:web && pnpm run build:orcad",
+    "lite:start": "node config/scripts/lite/run-orcad.mjs",
+    "lite:check": "node --check config/scripts/lite/run-orcad.mjs && node --check bin/orca-lite.mjs",
     "check:dependencies": "pnpm run build:packages && node config/scripts/dependency-security/audit-tools/check-dependency-security.mjs",
     "install:release": "pnpm install --frozen-lockfile --cpu=current,x64,arm64",
     "audit:perf": "oxlint --config config/oxlint-performance-audit.json --format json src",
