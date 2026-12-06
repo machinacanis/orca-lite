@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { OrcadOptions } from '../serve-startup/orcad-start-contract'
@@ -15,6 +16,7 @@ export function createOrcadRuntimeRpcServer(
   bindHost: string,
   onRemoteRuntimeClientReady?: () => void
 ): OrcaRuntimeRpcServer {
+  process.env.ORCA_LITE_WEB_AUTH_FILE = options.webAuthFile ?? join(userDataPath, 'web-auth.json')
   clearDesktopRuntimeFallbackPort(userDataPath)
   return new OrcaRuntimeRpcServer({
     runtime,

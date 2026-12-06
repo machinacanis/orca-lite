@@ -31,7 +31,9 @@ if (existsSync(serverBinary)) {
   program = process.execPath
   programArgs = [serverJavaScript, ...args]
 } else {
-  console.error(`[orca-lite] server not found at ${serverBinary} or ${serverJavaScript}; run \`pnpm lite:build\` first.`)
+  console.error(
+    `[orca-lite] server not found at ${serverBinary} or ${serverJavaScript}; run \`pnpm lite:build\` first.`
+  )
   process.exit(1)
 }
 

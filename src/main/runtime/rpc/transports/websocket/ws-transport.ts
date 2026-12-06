@@ -46,7 +46,6 @@ export type WebSocketTransportOptions = {
   port: number
   // Why: test-only override. Production uses HEARTBEAT_INTERVAL_MS.
   heartbeatIntervalMs?: number
-  // Suspend tests advance wall time independently from timer callbacks.
   heartbeatNow?: () => number
   // Why: test-only override. Production uses PRE_AUTH_TIMEOUT_MS.
   preAuthTimeoutMs?: number

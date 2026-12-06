@@ -19,6 +19,8 @@ export type OrcadOptions = {
   refusePublic?: boolean
   /** Slots have no browser client; orca serve supplies the installed app client. */
   webClientRoot?: string
+  /** Shared web device identity consumed by the browser client bootstrap. */
+  webAuthFile?: string
 }
 
 export type OrcadHandle = {

@@ -5,6 +5,14 @@ import { basename, extname, isAbsolute, posix, relative, resolve } from 'node:pa
 import { readBundledWebClientFiles } from '../../../../../shared/web-client/bundled-web-client-manifest'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 import { LAYOUT_OWNER_META_NAME } from '../../../../../shared/workspace-layout/layout-owner-startup'
+import {
+  LITE_WEB_AUTH_BOOTSTRAP_JS,
+  LITE_WEB_AUTH_BOOTSTRAP_PATH,
+  LITE_WEB_AUTH_STATE_PATH,
+  injectLiteWebAuth,
+  parseLiteWebAuthState,
+  type LiteWebAuthState
+} from '../../../../../shared/web-client/lite-web-auth'
 
 const STATIC_WEB_ALLOWED_PATHS = new Set(['/web-index.html'])
 const STATIC_WEB_ALLOWED_PREFIXES = ['/assets/', '/cmaps/', '/standard_fonts/', '/wasm/']
@@ -26,6 +34,7 @@ export const answerWithoutWebClient: RequestListener = (_request, response) => {
 }
 
 export function createStaticWebClientHandler(staticRoot: string): RequestListener {
+  const liteWebAuthFile = process.env.ORCA_LITE_WEB_AUTH_FILE
   const resolvedRoot = resolve(staticRoot)
   let files: ReadonlySet<string> | undefined
   try {
@@ -39,13 +48,14 @@ export function createStaticWebClientHandler(staticRoot: string): RequestListene
     return answerWithoutWebClient
   }
   return (request, response) => {
-    void handleStaticRequest(resolvedRoot, files, request, response)
+    void handleStaticRequest(resolvedRoot, files, liteWebAuthFile, request, response)
   }
 }
 
 async function handleStaticRequest(
   staticRoot: string,
   files: ReadonlySet<string> | undefined,
+  liteWebAuthFile: string | undefined,
   request: IncomingMessage,
   response: ServerResponse
 ): Promise<void> {
@@ -61,6 +71,14 @@ async function handleStaticRequest(
   const pathname = parseStaticPathname(request.url)
   if (!pathname) {
     writeHttpStatus(response, 400)
+    return
+  }
+  if (pathname === LITE_WEB_AUTH_STATE_PATH) {
+    await sendLiteWebAuthState(liteWebAuthFile, request, response)
+    return
+  }
+  if (pathname === LITE_WEB_AUTH_BOOTSTRAP_PATH) {
+    sendText(response, request, 'text/javascript; charset=utf-8', LITE_WEB_AUTH_BOOTSTRAP_JS)
     return
   }
   if (!isAllowedStaticWebPath(pathname) || (files && !files.has(pathname.slice(1)))) {
@@ -90,9 +108,8 @@ async function handleStaticRequest(
     return
   }
 
-  // The browser client draws with its serving host's layout path; it has no other way to learn it before its modules run.
-  if (ORCA_LAYOUT_OWNER_IS_MAIN && pathname === '/web-index.html') {
-    await sendWebIndexForLayoutOwner(absolutePath, request, response)
+  if (pathname === '/web-index.html') {
+    await sendWebIndex(absolutePath, liteWebAuthFile, request, response)
     return
   }
 
@@ -136,8 +153,9 @@ async function handleStaticRequest(
   stream.pipe(response)
 }
 
-async function sendWebIndexForLayoutOwner(
+async function sendWebIndex(
   absolutePath: string,
+  liteWebAuthFile: string | undefined,
   request: IncomingMessage,
   response: ServerResponse
 ): Promise<void> {
@@ -148,17 +166,57 @@ async function sendWebIndexForLayoutOwner(
     writeHttpStatus(response, 500)
     return
   }
-  const meta = `<meta name="${LAYOUT_OWNER_META_NAME}" content="main" />`
-  const body = Buffer.from(
-    html.includes('<head>') ? html.replace('<head>', `<head>${meta}`) : meta + html
-  )
+  if (liteWebAuthFile && (await readLiteWebAuthState(liteWebAuthFile))) {
+    html = injectLiteWebAuth(html) ?? html
+  }
+  if (ORCA_LAYOUT_OWNER_IS_MAIN) {
+    // The browser client draws with its serving host's layout path; it has no other way to learn it before its modules run.
+    const meta = `<meta name="${LAYOUT_OWNER_META_NAME}" content="main" />`
+    html = html.includes('<head>') ? html.replace('<head>', `<head>${meta}`) : meta + html
+  }
+  sendText(response, request, 'text/html; charset=utf-8', html)
+}
+
+async function sendLiteWebAuthState(
+  liteWebAuthFile: string | undefined,
+  request: IncomingMessage,
+  response: ServerResponse
+): Promise<void> {
+  if (!liteWebAuthFile) {
+    writeHttpStatus(response, 404)
+    return
+  }
+  const state = await readLiteWebAuthState(liteWebAuthFile)
+  if (!state) {
+    writeHttpStatus(response, 404)
+    return
+  }
+  sendText(response, request, 'application/json; charset=utf-8', JSON.stringify(state), true)
+}
+
+async function readLiteWebAuthState(liteWebAuthFile: string): Promise<LiteWebAuthState | null> {
+  try {
+    return parseLiteWebAuthState(JSON.parse(await readFile(liteWebAuthFile, 'utf8')) as unknown)
+  } catch {
+    return null
+  }
+}
+
+function sendText(
+  response: ServerResponse,
+  request: IncomingMessage,
+  contentType: string,
+  text: string,
+  noStore = false
+): void {
   if (response.destroyed) {
     return
   }
+  const body = Buffer.from(text)
   response.statusCode = 200
-  response.setHeader('Content-Type', 'text/html; charset=utf-8')
+  response.setHeader('Content-Type', contentType)
   response.setHeader('Content-Length', body.byteLength)
-  response.setHeader('Cache-Control', 'no-cache')
+  response.setHeader('Cache-Control', noStore ? 'no-store' : 'no-cache')
   response.end(request.method === 'HEAD' ? undefined : body)
 }
 

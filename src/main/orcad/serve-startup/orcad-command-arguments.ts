@@ -31,6 +31,7 @@ Options:
   --recipe-json            Print only the VM recipe line; requires --project-root.
   --project-root <dir>     Existing absolute project directory for --recipe-json.
   --web-client-root <dir>  Serve the browser client from this directory (holds web-index.html).
+  --web-auth-file <file>   Shared web device identity JSON for the browser client.
   --version, -v            Print the server version and exit without starting the server.
   --help, -h               Print this text and exit without starting the server.
   --reclaim-stale-lock [--yes]
@@ -95,6 +96,13 @@ export function parseArgs(argv: string[]): OrcadCommandArguments {
         throw new Error('--web-client-root expects a value')
       }
       options.webClientRoot = value
+      i += 1
+    } else if (arg === '--web-auth-file') {
+      const value = argv[i + 1]
+      if (!value) {
+        throw new Error('--web-auth-file expects a value')
+      }
+      options.webAuthFile = value
       i += 1
     } else if (arg === '--pairing-address') {
       const value = argv[i + 1]
