@@ -8,9 +8,15 @@ import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript-api'
 import { defaultExclude } from 'vitest/config'
-import { UNIT_EXCLUDE, UNIT_INCLUDE } from './dependency-graph/ci-unit-files.mjs'
+import {
+  CROSS_VERSION_WIRE_DIR,
+  UNIT_EXCLUDE,
+  UNIT_INCLUDE
+} from './dependency-graph/ci-unit-files.mjs'
 
 const VITEST_DEFAULT_INCLUDE = '**/*.{test,spec}.?(c|m)[jt]s?(x)'
+// orca-lite has no cross-version-wire job: it needs release tags the fork does not ship, so it is manual.
+const FORK_MANUAL_UNIT_GLOBS = [`${CROSS_VERSION_WIRE_DIR}**`]
 
 const TEST_FILE_NAME = /\.(?:test|spec|e2e|bench)\.[cm]?[jt]sx?$/
 
@@ -61,6 +67,13 @@ const NON_UNIT_TEST_RUNNERS = [
     sources: ['tests/tools/benchmarks/bot-chat-tree/vitest.bot-chat-tree-bench.config.ts'],
     mirrors: ["'tests/tools/benchmarks/bot-chat-tree/bot-chat-tree-notices-benchmark.ts'"]
   },
+  {
+    name: 'cross-version wire (manual: needs release tags)',
+    manual: true,
+    include: FORK_MANUAL_UNIT_GLOBS,
+    sources: ['config/scripts/ci/unit-selection/dependency-graph/ci-unit-files.mjs'],
+    mirrors: [CROSS_VERSION_WIRE_DIR]
+  },
   ...[
     'cloud/packages/cloud-database',
     'cloud/packages/connector-contract',
@@ -75,7 +88,9 @@ const NON_UNIT_TEST_RUNNERS = [
   }))
 ]
 
-const DEDICATED_UNIT_FILES = UNIT_EXCLUDE.filter((glob) => !defaultExclude.includes(glob))
+const DEDICATED_UNIT_FILES = UNIT_EXCLUDE.filter(
+  (glob) => !defaultExclude.includes(glob) && !FORK_MANUAL_UNIT_GLOBS.includes(glob)
+)
 
 export const TEST_RUNNERS = [
   { name: 'unit (config/vitest.config.ts)', include: UNIT_INCLUDE, exclude: UNIT_EXCLUDE },
