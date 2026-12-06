@@ -169,13 +169,17 @@ export function eventLoopEntryFiles(root) {
   const entries = [...built, ...cli, 'src/main/index.ts', 'src/main/orcad/main.ts', ...preload]
   if (realRepo) {
     const tracked = new Set(listTrackedFiles(root, entries))
+    // orca-lite deletes the Electron main entry; require it only where the build still lists it.
+    const requireMainEntry = existsSync(path.join(root, 'src/main/index.ts'))
     const missing = entries.filter(
-      (file) => !tracked.has(file) || !existsSync(path.join(root, file))
+      (file) =>
+        (!tracked.has(file) || !existsSync(path.join(root, file))) &&
+        (requireMainEntry || file !== 'src/main/index.ts')
     )
     // Every non-template resolve() in the entry list must be a literal we read, or a root went missing.
     const resolveCalls = (builtSource.match(/resolve\(\s*(?!`)/g) ?? []).length
     if (
-      !built.includes('src/main/index.ts') ||
+      (requireMainEntry && !built.includes('src/main/index.ts')) ||
       built.length !== resolveCalls ||
       !validCli ||
       cli.length === 0 ||
@@ -186,7 +190,10 @@ export function eventLoopEntryFiles(root) {
       )
     }
   }
-  return entries.filter((file) => !Object.hasOwn(MAIN_BLOCKING_WORKER_ENTRIES, file))
+  return entries.filter(
+    (file) =>
+      !Object.hasOwn(MAIN_BLOCKING_WORKER_ENTRIES, file) && existsSync(path.join(root, file))
+  )
 }
 
 /** Files imported only beneath worker/utility entries; anything an event-loop file or entry imports stays guarded. */

@@ -8,6 +8,10 @@
 - **Not in this fork**: the Electron desktop shell, the mobile app, Casks, and `cloud/apps/*` (relay, relay-edge, push, …). `cloud/packages/*` survive only as shared contracts. Do not restore these trees or add cloud-only features and dependencies.
 - **Network posture**: `orcad` binds loopback by default and admits only localhost, LAN, and Tailscale peers unless `--allow-public`. The home deployment binds `0.0.0.0` with `--refuse-public`; the credential route and the WebSocket refuse public sources. Intranet access is the supported case; never make the public internet, a relay, or a hosted service a requirement.
 
+# Never steal focus
+
+- Run tests and agent-launched apps with `ORCA_BACKGROUND_LAUNCH=1`. Never show, focus or activate windows on the user's desktop; use CDP screenshots of hidden renderers.
+
 # Checks
 
 - **Gate**: `pnpm check:changed` runs format, lint, typecheck, the tests that import your changes, and the ratchets your paths select, and prints only failures. Run it once when you are done editing (and again after a rebase or fix), then push. A pass is cached, so don't rerun it "to be sure", and don't also run `pnpm tc`, `pnpm lint`, or the full suite. Never `--no-verify`.
@@ -30,7 +34,7 @@ All UI work — layout, color, typography, spacing, component selection, UX beha
 
 # Web Client UI Validation
 
-- No Electron shell in this fork; validate the browser client, never a desktop window.
+- No Electron shell in this fork; validate the browser client, never a desktop window. Do not use computer-use for Orca UI validation.
 - Production shape: `pnpm lite:build && pnpm lite:start`, then open `http://127.0.0.1:6768/web-index.html` in a real browser. For a LAN check, start `orcad` with `--bind <LAN IP>` or `--bind 0.0.0.0` — an explicit operator choice, not a default.
 - Dev shape: `pnpm dev:web` (Vite on 127.0.0.1).
 - Rendered UI checks need an explicit, reproducible viewport and state; screenshot presentational components without a server with `pnpm fixtures:shot <id>` ([fixtures](docs/agents-md-refs/component-fixtures.md)).
