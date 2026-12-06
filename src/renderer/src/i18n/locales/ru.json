@@ -27964,8 +27964,7 @@
     "useButton": "Использовать локальную сборку"
   },
   "startupFailure": {
-    "title": "Не удалось запустить Orca",
-    "finishFailed": "Orca не удалось завершить запуск: {{detail}}"
+    "title": "Не удалось запустить Orca"
   },
   "wslDriveProject": {
     "label": "Git",

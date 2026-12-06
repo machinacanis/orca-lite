@@ -3,33 +3,40 @@
  * injects it before the normal web client boots, so every browser reuses the same device.
  */
 import { z } from 'zod'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 export const LITE_WEB_AUTH_STATE_PATH = '/web-auth/state.json'
 export const LITE_WEB_AUTH_BOOTSTRAP_PATH = '/web-auth/bootstrap.js'
 
-const endpointSchema = z
-  .object({
-    publicKeyB64: z.string()
-  })
-  .passthrough()
+const endpointSchema = lazyZodSchema(() =>
+  z
+    .object({
+      publicKeyB64: z.string()
+    })
+    .passthrough()
+)
 
-const environmentSchema = z
-  .object({
-    id: z.string(),
-    createdAt: z.number().optional(),
-    pairingRevision: z.number().optional(),
-    endpoints: z.array(endpointSchema).min(1)
-  })
-  .passthrough()
+const environmentSchema = lazyZodSchema(() =>
+  z
+    .object({
+      id: z.string(),
+      createdAt: z.number().optional(),
+      pairingRevision: z.number().optional(),
+      endpoints: z.array(endpointSchema).min(1)
+    })
+    .passthrough()
+)
 
-const stateSchema = z.object({
-  v: z.literal(1),
-  environment: environmentSchema,
-  // Absent on plain-http origins, where the client signs in with endpoints[0].deviceToken.
-  publicKeyB64: z.string().optional(),
-  deviceId: z.string().optional(),
-  pkcs8B64: z.string().optional()
-})
+const stateSchema = lazyZodSchema(() =>
+  z.object({
+    v: z.literal(1),
+    environment: environmentSchema,
+    // Absent on plain-http origins, where the client signs in with endpoints[0].deviceToken.
+    publicKeyB64: z.string().optional(),
+    deviceId: z.string().optional(),
+    pkcs8B64: z.string().optional()
+  })
+)
 
 export type LiteWebAuthEnvironment = z.infer<typeof environmentSchema>
 export type LiteWebAuthState = z.infer<typeof stateSchema>

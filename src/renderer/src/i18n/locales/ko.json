@@ -26949,8 +26949,7 @@
     }
   },
   "startupFailure": {
-    "title": "Orca를 시작할 수 없음",
-    "finishFailed": "Orca가 시작을 완료하지 못했습니다: {{detail}}"
+    "title": "Orca를 시작할 수 없음"
   },
   "wslDriveProject": {
     "label": "Git",

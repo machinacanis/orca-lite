@@ -27059,8 +27059,7 @@
     }
   },
   "startupFailure": {
-    "title": "Orca başlatılamadı",
-    "finishFailed": "Orca'nın başlatılması tamamlanamadı: {{detail}}"
+    "title": "Orca başlatılamadı"
   },
   "native": {
     "about": {

@@ -26675,8 +26675,7 @@
     }
   },
   "startupFailure": {
-    "title": "Orca 無法啟動",
-    "finishFailed": "Orca 無法完成啟動：{{detail}}"
+    "title": "Orca 無法啟動"
   },
   "wslDriveProject": {
     "label": "Git",

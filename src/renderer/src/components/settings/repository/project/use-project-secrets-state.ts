@@ -134,7 +134,9 @@ export function useProjectSecretsState(project: Project | null, yamlHooks: OrcaH
   const connectorsKey = JSON.stringify(project?.config?.secretConnectors ?? null)
   useEffect(() => {
     readinessSeqRef.current += 1
+    // oxlint-disable-next-line react-doctor/no-adjust-state-on-prop-change
     setReadinessByName({})
+    // oxlint-disable-next-line react-doctor/no-adjust-state-on-prop-change
     setCheckingReadiness(false)
   }, [connectorsKey])
 

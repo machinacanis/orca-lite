@@ -26833,8 +26833,7 @@
     }
   },
   "startupFailure": {
-    "title": "Orca 无法启动",
-    "finishFailed": "Orca 无法完成启动：{{detail}}"
+    "title": "Orca 无法启动"
   },
   "localBuild": {
     "chooseTitle": "选择本地 Orca 构建",
