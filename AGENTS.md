@@ -4,7 +4,7 @@
 
 - **Product surface**: headless `orcad` + the browser client. `pnpm lite:build` writes `out/web` and `out/orcad`; `pnpm lite:start` serves both; the client is `http://<host>:6768/web-index.html`.
 - **Deployment target**: a single host on a LAN. Assume modest CPU/RAM, no GPU, no public ingress, no cloud account, no orchestrator.
-- **One host, one identity**: `pnpm lite:provision` exports one shared web device identity to `~/.orca/web-auth.json`, which the server injects before the client boots so every browser in the house reuses it. Per-browser pairing is the fallback, not the normal path.
+- **One host, one identity**: `pnpm lite:provision` exports one shared web identity to `~/.orca/web-auth.json` — the Ed25519 device key on https/localhost, the pairing token on plain http — which the server injects before the client boots so every browser in the house reuses it. Per-browser pairing is the fallback, not the normal path.
 - **Not in this fork**: the Electron desktop shell, the mobile app, Casks, and `cloud/apps/*` (relay, relay-edge, push, …). `cloud/packages/*` survive only as shared contracts. Do not restore these trees or add cloud-only features and dependencies.
 - **Network posture**: `orcad` binds loopback by default and admits only localhost, LAN, and Tailscale peers unless `--allow-public`. Intranet access is the supported case; never make the public internet, a relay, or a hosted service a requirement.
 

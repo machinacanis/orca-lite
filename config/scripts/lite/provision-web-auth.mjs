@@ -100,8 +100,12 @@ const browser = await chromium.launch({
 try {
   const context = await browser.newContext({ ignoreHTTPSErrors: true })
   await context.addInitScript(() => {
-    const original = crypto.subtle.generateKey.bind(crypto.subtle)
-    crypto.subtle.generateKey = (algorithm, extractable, usages) =>
+    const subtle = globalThis.crypto?.subtle
+    if (!subtle?.generateKey) {
+      return
+    }
+    const original = subtle.generateKey.bind(subtle)
+    subtle.generateKey = (algorithm, extractable, usages) =>
       algorithm?.name === 'Ed25519'
         ? original(algorithm, true, usages)
         : original(algorithm, extractable, usages)
@@ -123,6 +127,11 @@ try {
       if (!environment.id || !endpoint?.publicKeyB64) {
         return null
       }
+      const tokenOnly = { v: 1, environment }
+      if (!globalThis.crypto?.subtle) {
+        // Plain-http origins never hold a device key; endpoints[0].deviceToken is the credential.
+        return tokenOnly
+      }
       const dbResult = Promise.withResolvers()
       const request = indexedDB.open('orca-web-device-keys', 1)
       request.onupgradeneeded = () => request.result.createObjectStore('keys', { keyPath: 'id' })
@@ -137,7 +146,7 @@ try {
       recordRequest.onerror = () => recordResult.reject(recordRequest.error)
       const record = await recordResult.promise
       if (record?.state !== 'active' || !record.deviceId) {
-        return null
+        return window.isSecureContext ? null : tokenOnly
       }
       if (!record.privateKey.extractable) {
         throw new Error('private key is not extractable')
@@ -149,8 +158,7 @@ try {
         base64 += String.fromCharCode(byte)
       }
       return {
-        v: 1,
-        environment,
+        ...tokenOnly,
         publicKeyB64: record.publicKeyB64,
         deviceId: record.deviceId,
         pkcs8B64: btoa(base64)
@@ -166,8 +174,9 @@ try {
   mkdirSync(dirname(outPath), { recursive: true })
   writeFileSync(outPath, `${JSON.stringify(exported, null, 2)}\n`, { mode: 0o600 })
   chmodSync(outPath, 0o600)
+  const device = exported.deviceId ? `device ${exported.deviceId}, ` : 'token-only, '
   console.log(
-    `[orca-lite] shared web auth written to ${outPath} (device ${exported.deviceId}, env ${exported.environment.id})`
+    `[orca-lite] shared web auth written to ${outPath} (${device}env ${exported.environment.id})`
   )
 } finally {
   await browser.close()

@@ -31,18 +31,18 @@ Baseline: `StablyAI/orca` @ `36957c6` (merge base of `main` and `upstream/main`)
 
 ### Shared web device identity
 
-Upstream pairs every browser separately; a household host should not need a pairing round per device. The fork exports one Orca web device identity and replays it into every browser before the client boots.
+Upstream pairs every browser separately; a household host should not need a pairing round per device. The fork exports one Orca web identity and replays it into every browser before the client boots. What that identity is depends on the origin: https and localhost get the Ed25519 device key, plain-http origins get the pairing token, because browsers expose neither `crypto.subtle` nor persistent key storage outside a secure context.
 
-- `config/scripts/lite/provision-web-auth.mjs` (`pnpm lite:provision -- --pairing-url <url>`): one-time provisioning. Runs headless Chrome via `playwright-core`, rewrites the offer endpoint to the web URL's host, completes the normal pairing flow, then exports `{ v: 1, environment, publicKeyB64, deviceId, pkcs8B64 }` to `web-auth.json` with mode `0600`. It forces the Ed25519 key to be extractable, because the browser normally keeps it non-extractable.
+- `config/scripts/lite/provision-web-auth.mjs` (`pnpm lite:provision -- --pairing-url <url>`): one-time provisioning. Runs headless Chrome via `playwright-core`, rewrites the offer endpoint to the web URL's host, completes the normal pairing flow, then exports `{ v: 1, environment, publicKeyB64, deviceId, pkcs8B64 }` on a secure origin or `{ v: 1, environment }` on plain http, to `web-auth.json` with mode `0600`. On a secure origin it forces the Ed25519 key to be extractable, because the browser normally keeps it non-extractable; on plain http `endpoints[0].deviceToken` is the credential.
 - `--web-auth-file <file>` — `orcad-command-arguments.ts` (parsing/usage) and `orcad-start-contract.ts` (`webAuthFile` option).
 - `src/main/orcad/host-runtime/orcad-runtime-rpc.ts` — defaults the path to `<userDataPath>/web-auth.json` and exports `ORCA_LITE_WEB_AUTH_FILE` for the static handler.
 - `src/main/runtime/rpc/transports/websocket/static-web-client-handler.ts`:
   - `GET /web-auth/state.json` — the parsed state, `Cache-Control: no-store`, `404` when the file is unset or fails the schema;
   - `GET /web-auth/bootstrap.js` — the injected bootstrap;
   - `/web-index.html` — when the state parses, `injectLiteWebAuth` rewrites the client's single `<script type="module" src=…>` into `await import(bootstrap); await import(entry)`.
-- `src/shared/web-client/lite-web-auth.ts` — the zod schema, the bootstrap script, and the HTML injection. The bootstrap writes the Ed25519 key into IndexedDB (`orca-web-device-keys`) and the environment into `localStorage`; on any failure it logs `[orca-lite] shared web auth unavailable` and the normal pairing UI loads.
+- `src/shared/web-client/lite-web-auth.ts` — the zod schema, the bootstrap script, and the HTML injection. The bootstrap always writes the environment into `localStorage`; when the state carries a key and `crypto.subtle` exists it also stores the Ed25519 key in IndexedDB (`orca-web-device-keys`). On any failure it logs `[orca-lite] shared web auth unavailable` and the normal pairing UI loads.
 
-The state file holds a private key: keep it out of the repo, backups included, and leave its `0600` mode alone.
+The state file is a credential: a private key on secure origins, a device token on plain http. Keep it out of the repo, backups included, and leave its `0600` mode alone.
 
 ### Build
 

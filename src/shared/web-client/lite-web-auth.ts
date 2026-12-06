@@ -25,9 +25,10 @@ const environmentSchema = z
 const stateSchema = z.object({
   v: z.literal(1),
   environment: environmentSchema,
-  publicKeyB64: z.string(),
-  deviceId: z.string(),
-  pkcs8B64: z.string()
+  // Absent on plain-http origins, where the client signs in with endpoints[0].deviceToken.
+  publicKeyB64: z.string().optional(),
+  deviceId: z.string().optional(),
+  pkcs8B64: z.string().optional()
 })
 
 export type LiteWebAuthEnvironment = z.infer<typeof environmentSchema>
@@ -47,40 +48,47 @@ try {
   const state = await response.json();
   const environment = state.environment;
   const endpoint = environment?.endpoints?.[0];
-  if (!environment?.id || !endpoint?.publicKeyB64 || !state.publicKeyB64 || !state.deviceId || !state.pkcs8B64) {
+  if (!environment?.id || !endpoint?.publicKeyB64) {
     throw new Error('web-auth-state-invalid');
   }
-  const id = endpoint.publicKeyB64 + '|' + environment.id;
-  const pkcs8 = Uint8Array.from(atob(state.pkcs8B64), (char) => char.charCodeAt(0));
-  const privateKey = await crypto.subtle.importKey(
-    'pkcs8',
-    pkcs8,
-    { name: 'Ed25519' },
-    false,
-    ['sign']
-  );
-  const dbResult = Promise.withResolvers();
-  const request = indexedDB.open('orca-web-device-keys', 1);
-  request.onupgradeneeded = () => request.result.createObjectStore('keys', { keyPath: 'id' });
-  request.onsuccess = () => dbResult.resolve(request.result);
-  request.onerror = () => dbResult.reject(request.error);
-  const db = await dbResult.promise;
-  const txResult = Promise.withResolvers();
-  const transaction = db.transaction('keys', 'readwrite');
-  transaction.objectStore('keys').put({
-    id,
-    privateKey,
-    publicKeyB64: state.publicKeyB64,
-    state: 'active',
-    deviceId: state.deviceId,
-    pairingRevision: environment.pairingRevision ?? environment.createdAt
-  });
-  transaction.oncomplete = () => txResult.resolve();
-  transaction.onerror = () => txResult.reject(transaction.error);
-  transaction.onabort = () => txResult.reject(transaction.error);
-  await txResult.promise;
   localStorage.setItem('orca.web.runtimeEnvironment.v1', JSON.stringify(environment));
   localStorage.setItem('orca.web.e2eeV2Hosts.v1', JSON.stringify([endpoint.publicKeyB64]));
+  // Plain-http origins have no crypto.subtle and sign in with endpoints[0].deviceToken instead.
+  if (state.publicKeyB64 && state.deviceId && state.pkcs8B64 && globalThis.crypto?.subtle) {
+    try {
+      const id = endpoint.publicKeyB64 + '|' + environment.id;
+      const pkcs8 = Uint8Array.from(atob(state.pkcs8B64), (char) => char.charCodeAt(0));
+      const privateKey = await crypto.subtle.importKey(
+        'pkcs8',
+        pkcs8,
+        { name: 'Ed25519' },
+        false,
+        ['sign']
+      );
+      const dbResult = Promise.withResolvers();
+      const request = indexedDB.open('orca-web-device-keys', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('keys', { keyPath: 'id' });
+      request.onsuccess = () => dbResult.resolve(request.result);
+      request.onerror = () => dbResult.reject(request.error);
+      const db = await dbResult.promise;
+      const txResult = Promise.withResolvers();
+      const transaction = db.transaction('keys', 'readwrite');
+      transaction.objectStore('keys').put({
+        id,
+        privateKey,
+        publicKeyB64: state.publicKeyB64,
+        state: 'active',
+        deviceId: state.deviceId,
+        pairingRevision: environment.pairingRevision ?? environment.createdAt
+      });
+      transaction.oncomplete = () => txResult.resolve();
+      transaction.onerror = () => txResult.reject(transaction.error);
+      transaction.onabort = () => txResult.reject(transaction.error);
+      await txResult.promise;
+    } catch (error) {
+      console.warn('[orca-lite] shared device key not installed', error);
+    }
+  }
 } catch (error) {
   console.warn('[orca-lite] shared web auth unavailable; falling back to pairing', error);
 }
