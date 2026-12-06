@@ -38,14 +38,14 @@
   unicode-range: U+3000-303F, U+3040-30FF, U+3100-312F, U+4E00-9FFF, U+FF00-FFEF;
 }
 
-/* Two mono cells (1.2em) tower over Geist in prose, so the sans stack scales the same face to 1em. */
+/* Two mono cells (1.2em) tower over Geist in prose; 96% matches a typical CJK ink height. */
 @font-face {
   font-family: 'Maple Mono NF CN Text';
   src: url('./fonts/MapleMonoNF-CN-CJK.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
-  size-adjust: 83.5%;
+  size-adjust: 96%;
   unicode-range: U+3000-303F, U+3040-30FF, U+3100-312F, U+4E00-9FFF, U+FF00-FFEF;
 }
 

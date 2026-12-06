@@ -1,11 +1,16 @@
-import { DEFAULT_APP_FONT_FAMILY } from '../../../../../../shared/app-lifecycle/appearance/app-font-family'
+import {
+  BUNDLED_CJK_FONT_FAMILY,
+  DEFAULT_APP_FONT_FAMILY
+} from '../../../../../../shared/app-lifecycle/appearance/app-font-family'
 
 export function mergeFontSuggestions(
   systemFonts: readonly string[],
   previousFonts: readonly string[]
 ): string[] {
   // Keep every installed font searchable even if rendering is capped later.
-  return Array.from(new Set([DEFAULT_APP_FONT_FAMILY, ...systemFonts, ...previousFonts]))
+  return Array.from(
+    new Set([DEFAULT_APP_FONT_FAMILY, BUNDLED_CJK_FONT_FAMILY, ...systemFonts, ...previousFonts])
+  )
 }
 
 /** Plugin families right after the default font, ahead of the installed ones. */
