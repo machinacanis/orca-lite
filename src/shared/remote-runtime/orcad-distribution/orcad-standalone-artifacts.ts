@@ -94,8 +94,11 @@ export function orcadStandaloneArtifactFilenames(
   target: string,
   mobileWebAssets: readonly string[]
 ): string[] {
+  const hasMobileWeb = mobileWebAssets.length > 0
   return [
-    ...STANDALONE_COMMON_FILES,
+    ...STANDALONE_COMMON_FILES.filter(
+      (filename) => filename !== 'out/mobile-web/manifest.json' || hasMobileWeb
+    ),
     '.server-target',
     '.build-hash',
     ...orcadStandaloneTargetNativeArtifacts(target),
@@ -107,7 +110,13 @@ export function orcadStandaloneArtifactFilenames(
 export function orcadStandaloneTemplateCommonFilenames(
   mobileWebAssets: readonly string[]
 ): string[] {
-  return [...STANDALONE_COMMON_FILES, ...mobileWebAssets]
+  const hasMobileWeb = mobileWebAssets.length > 0
+  return [
+    ...STANDALONE_COMMON_FILES.filter(
+      (filename) => filename !== 'out/mobile-web/manifest.json' || hasMobileWeb
+    ),
+    ...mobileWebAssets
+  ]
 }
 
 /** Files stored under a standalone Bun template's `targets/<target>/`. */

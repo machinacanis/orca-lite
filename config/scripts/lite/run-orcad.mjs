@@ -5,6 +5,7 @@
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { spawn } from 'node:child_process'
+import { homedir } from 'node:os'
 import process from 'node:process'
 
 const root = resolve(import.meta.dirname, '../../..')
@@ -22,6 +23,14 @@ const userArgs = process.argv.slice(2)
 const hasWebRoot = userArgs.includes('--web-client-root')
 const args = hasWebRoot ? userArgs : ['--web-client-root', webRoot, ...userArgs]
 
+const authIndex = args.indexOf('--web-auth-file')
+const webAuthFile =
+  authIndex !== -1 && args[authIndex + 1]
+    ? args[authIndex + 1]
+    : (process.env.ORCA_LITE_WEB_AUTH_FILE ??
+      join(process.env.ORCA_USER_DATA ?? join(homedir(), '.orca'), 'web-auth.json'))
+const env = { ...process.env, ORCA_LITE_WEB_AUTH_FILE: webAuthFile }
+
 let program
 let programArgs
 if (existsSync(serverBinary)) {
@@ -37,13 +46,18 @@ if (existsSync(serverBinary)) {
   process.exit(1)
 }
 
-const child = spawn(program, programArgs, { stdio: 'inherit', env: process.env })
+const child = spawn(program, programArgs, { stdio: 'inherit', env })
 const forward = (signal) => {
-  if (!child.killed) child.kill(signal)
+  if (!child.killed) {
+    child.kill(signal)
+  }
 }
 process.on('SIGINT', () => forward('SIGINT'))
 process.on('SIGTERM', () => forward('SIGTERM'))
 child.on('exit', (code, signal) => {
-  if (signal) process.kill(process.pid, signal)
-  else process.exit(code ?? 1)
+  if (signal) {
+    process.kill(process.pid, signal)
+  } else {
+    process.exit(code ?? 1)
+  }
 })

@@ -354,9 +354,11 @@ export function orcadArtifactFilenames(
   target: string,
   mobileWebAssets: readonly string[]
 ): string[] {
-  const filenames = ORCAD_ARTIFACTS.filter((artifact) => !artifact.optional).map(
-    (artifact) => artifact.filename
-  )
+  const hasMobileWeb = mobileWebAssets.length > 0
+  const filenames = ORCAD_ARTIFACTS.filter(
+    (artifact) =>
+      !artifact.optional && (artifact.filename !== ORCAD_MOBILE_WEB_MANIFEST || hasMobileWeb)
+  ).map((artifact) => artifact.filename)
   filenames.push(...orcadNodePtyNativeArtifacts(target), orcadRipgrepArtifact(target))
   if (isWindowsTarget(target)) {
     filenames.push(
@@ -367,21 +369,21 @@ export function orcadArtifactFilenames(
   } else {
     filenames.push(ORCAD_PROVIDER_EXEC_FILENAME)
   }
-  filenames.push(...mobileWebAssets)
-  return filenames
+  return [...filenames, ...mobileWebAssets]
 }
 
 /** Files shared by every template target; the rest live under `targets/<target>/`. */
 export function orcadTemplateCommonFilenames(mobileWebAssets: readonly string[]): string[] {
+  const hasMobileWeb = mobileWebAssets.length > 0
   const filenames = ORCAD_ARTIFACTS.filter(
     (artifact) =>
       !artifact.optional &&
       artifact.filename !== ORCAD_SERVER_TARGET_FILENAME &&
       artifact.filename !== ORCAD_NODE_RUNTIME_MARKER_FILENAME &&
-      artifact.filename !== ORCAD_PARCEL_WATCHER_NATIVE
+      artifact.filename !== ORCAD_PARCEL_WATCHER_NATIVE &&
+      (artifact.filename !== ORCAD_MOBILE_WEB_MANIFEST || hasMobileWeb)
   ).map((artifact) => artifact.filename)
-  filenames.push(...mobileWebAssets)
-  return filenames
+  return [...filenames, ...mobileWebAssets]
 }
 
 /** Files stored under the template's `targets/<target>/`, at their slot-relative paths. */

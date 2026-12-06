@@ -35,7 +35,9 @@ function pairingCodeFrom(input) {
     const url = new URL(trimmed)
     const hash = new URLSearchParams(url.hash.slice(1))
     const pairing = hash.get('pairing')
-    if (pairing) return pairingCodeFrom(pairing)
+    if (pairing) {
+      return pairingCodeFrom(pairing)
+    }
   } catch {
     return trimmed
   }
@@ -43,8 +45,12 @@ function pairingCodeFrom(input) {
 }
 
 function findChrome(explicit) {
-  if (explicit) return explicit
-  if (process.env.CHROME_PATH) return process.env.CHROME_PATH
+  if (explicit) {
+    return explicit
+  }
+  if (process.env.CHROME_PATH) {
+    return process.env.CHROME_PATH
+  }
   return ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium'].find(
     (path) => existsSync(path)
   )
@@ -109,29 +115,39 @@ try {
     await page.waitForTimeout(500)
     exported = await page.evaluate(async () => {
       const raw = localStorage.getItem('orca.web.runtimeEnvironment.v1')
-      if (!raw) return null
+      if (!raw) {
+        return null
+      }
       const environment = JSON.parse(raw)
       const endpoint = environment.endpoints?.[0]
-      if (!environment.id || !endpoint?.publicKeyB64) return null
+      if (!environment.id || !endpoint?.publicKeyB64) {
+        return null
+      }
       const dbResult = Promise.withResolvers()
       const request = indexedDB.open('orca-web-device-keys', 1)
       request.onupgradeneeded = () => request.result.createObjectStore('keys', { keyPath: 'id' })
       request.onsuccess = () => dbResult.resolve(request.result)
       request.onerror = () => dbResult.reject(request.error)
       const db = await dbResult.promise
-      const id = endpoint.publicKeyB64 + '|' + environment.id
+      const id = `${endpoint.publicKeyB64}|${environment.id}`
       const recordResult = Promise.withResolvers()
       const tx = db.transaction('keys', 'readonly')
       const recordRequest = tx.objectStore('keys').get(id)
       recordRequest.onsuccess = () => recordResult.resolve(recordRequest.result)
       recordRequest.onerror = () => recordResult.reject(recordRequest.error)
       const record = await recordResult.promise
-      if (record?.state !== 'active' || !record.deviceId) return null
-      if (!record.privateKey.extractable) throw new Error('private key is not extractable')
+      if (record?.state !== 'active' || !record.deviceId) {
+        return null
+      }
+      if (!record.privateKey.extractable) {
+        throw new Error('private key is not extractable')
+      }
       const pkcs8 = await crypto.subtle.exportKey('pkcs8', record.privateKey)
       const bytes = new Uint8Array(pkcs8)
       let base64 = ''
-      for (const byte of bytes) base64 += String.fromCharCode(byte)
+      for (const byte of bytes) {
+        base64 += String.fromCharCode(byte)
+      }
       return {
         v: 1,
         environment,
@@ -140,7 +156,9 @@ try {
         pkcs8B64: btoa(base64)
       }
     })
-    if (exported) break
+    if (exported) {
+      break
+    }
   }
   if (!exported) {
     throw new Error('pairing did not activate a web device before the deadline')

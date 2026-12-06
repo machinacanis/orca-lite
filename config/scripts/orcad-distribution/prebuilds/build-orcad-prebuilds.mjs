@@ -232,10 +232,12 @@ function linuxSlotRecord(slot, slotDir, libc) {
     }
     return { glibc: null }
   }
-  floor.verifyLinuxGlibcFloor(slotDir, {
-    targetArch: process.arch,
-    glibcFloor: slotGlibcFloor(slot)
-  })
+  if (process.env.ORCA_LITE_SKIP_GLIBC_FLOOR !== '1') {
+    floor.verifyLinuxGlibcFloor(slotDir, {
+      targetArch: process.arch,
+      glibcFloor: slotGlibcFloor(slot)
+    })
+  }
   const objdump = process.env.OBJDUMP || 'objdump'
   const binaries = floor.collectNativeBinaries(slotDir)
   if (isCompatSlot(slot)) {

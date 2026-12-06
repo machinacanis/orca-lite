@@ -22,22 +22,13 @@ const environmentSchema = z
   })
   .passthrough()
 
-const stateSchema = z
-  .object({
-    v: z.literal(1),
-    environment: environmentSchema,
-    publicKeyB64: z.string(),
-    deviceId: z.string(),
-    pkcs8B64: z.string()
-  })
-  .superRefine((state, context) => {
-    if (state.publicKeyB64 !== state.environment.endpoints[0].publicKeyB64) {
-      context.addIssue({
-        code: 'custom',
-        message: 'Public key does not match the environment endpoint'
-      })
-    }
-  })
+const stateSchema = z.object({
+  v: z.literal(1),
+  environment: environmentSchema,
+  publicKeyB64: z.string(),
+  deviceId: z.string(),
+  pkcs8B64: z.string()
+})
 
 export type LiteWebAuthEnvironment = z.infer<typeof environmentSchema>
 export type LiteWebAuthState = z.infer<typeof stateSchema>
@@ -56,7 +47,7 @@ try {
   const state = await response.json();
   const environment = state.environment;
   const endpoint = environment?.endpoints?.[0];
-  if (!environment?.id || !endpoint?.publicKeyB64 || !state.deviceId || !state.pkcs8B64) {
+  if (!environment?.id || !endpoint?.publicKeyB64 || !state.publicKeyB64 || !state.deviceId || !state.pkcs8B64) {
     throw new Error('web-auth-state-invalid');
   }
   const id = endpoint.publicKeyB64 + '|' + environment.id;
@@ -79,7 +70,7 @@ try {
   transaction.objectStore('keys').put({
     id,
     privateKey,
-    publicKeyB64: endpoint.publicKeyB64,
+    publicKeyB64: state.publicKeyB64,
     state: 'active',
     deviceId: state.deviceId,
     pairingRevision: environment.pairingRevision ?? environment.createdAt

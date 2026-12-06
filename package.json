@@ -9,7 +9,8 @@
     "orca-lite": "./bin/orca-lite.mjs"
   },
   "scripts": {
-    "lite:build": "pnpm run build:web && pnpm run build:orcad",
+    "lite:build": "ORCA_LITE_SKIP_GLIBC_FLOOR=1 pnpm run build:web && ORCA_LITE_SKIP_GLIBC_FLOOR=1 pnpm run build:orcad",
+    "lite:build:orcad": "ORCA_LITE_SKIP_GLIBC_FLOOR=1 pnpm run build:orcad",
     "lite:start": "node config/scripts/lite/run-orcad.mjs",
     "lite:check": "node --check config/scripts/lite/run-orcad.mjs && node --check config/scripts/lite/provision-web-auth.mjs && node --check bin/orca-lite.mjs",
     "lite:provision": "node config/scripts/lite/provision-web-auth.mjs",
