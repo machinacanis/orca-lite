@@ -1441,7 +1441,7 @@
   --epr-search-input-border-color: var(--border);
   --epr-hover-bg-color: var(--accent);
   border: none;
-  font-family: Geist, sans-serif;
+  font-family: Geist, 'Maple Mono NF CN Text', sans-serif;
 }
 
 .rich-markdown-doc-link-menu[data-slot='popover-content'] {

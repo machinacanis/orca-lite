@@ -28,6 +28,27 @@
   unicode-range: U+E000-F8FF, U+F0000-FFFFD, U+100000-10FFFD;
 }
 
+/* Geist has no ideographs; these CJK-only subsets keep Chinese off the OS fallback. */
+@font-face {
+  font-family: 'Maple Mono NF CN';
+  src: url('./fonts/MapleMonoNF-CN-CJK.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+3000-303F, U+3040-30FF, U+3100-312F, U+4E00-9FFF, U+FF00-FFEF;
+}
+
+/* Two mono cells (1.2em) tower over Geist in prose, so the sans stack scales the same face to 1em. */
+@font-face {
+  font-family: 'Maple Mono NF CN Text';
+  src: url('./fonts/MapleMonoNF-CN-CJK.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 83.5%;
+  unicode-range: U+3000-303F, U+3040-30FF, U+3100-312F, U+4E00-9FFF, U+FF00-FFEF;
+}
+
 /* A matching chat can use a different scheme from the document; portaled menus stay outside it. */
 @custom-variant dark (&:is(.dark *:not(:where([data-native-chat-scheme='light'], [data-native-chat-scheme='light'] *)), [data-native-chat-scheme='dark'], [data-native-chat-scheme='dark'] *));
 
@@ -278,11 +299,12 @@
   --divider-grab-reach: 7px;
   --divider-hover-delay: 200ms;
   --app-header-height: 36px;
-  --app-font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --app-font-family:
+    'Geist', 'Maple Mono NF CN Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-sans: var(--app-font-family);
   --font-mono:
     'SF Mono', SFMono-Regular, ui-monospace, 'Cascadia Code', Menlo, Consolas, 'Liberation Mono',
-    monospace;
+    'Maple Mono NF CN', monospace;
   --radius: 0.625rem;
   --orca-security-background: #fff;
   --orca-security-foreground: #0a0a0a;
@@ -1128,6 +1150,7 @@ body[data-modal-overlay-open]
     font-family: var(
       --app-font-family,
       'Geist',
+      'Maple Mono NF CN Text',
       -apple-system,
       BlinkMacSystemFont,
       'Segoe UI',

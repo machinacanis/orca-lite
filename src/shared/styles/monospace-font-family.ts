@@ -1,3 +1,4 @@
+import { BUNDLED_CJK_FONT_FAMILY } from '../app-lifecycle/appearance/app-font-family'
 import { isPluginFontFamilyName } from '../plugins/contributions/plugin-font-contribution'
 import { buildFontFamilyList, prepareFontFallbacks, splitFontFamilyList } from './font-family-list'
 
@@ -13,6 +14,7 @@ const FALLBACK_FONTS = [
   'Consolas',
   'DejaVu Sans Mono',
   'Liberation Mono',
+  BUNDLED_CJK_FONT_FAMILY,
   BUNDLED_SYMBOLS_FONT_FAMILY,
   'Symbols Nerd Font Mono',
   'MesloLGS Nerd Font',
