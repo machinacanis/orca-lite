@@ -1,3 +1,13 @@
+# What this repo is
+
+**orca-lite** is the intranet-deployment fork of Orca: the same agent runtime and web UI, packaged to run on **one household-grade host** — a mini PC, NAS, or home server that stays on — and reached from browsers on the local network.
+
+- **Product surface**: headless `orcad` + the browser client. `pnpm lite:build` writes `out/web` and `out/orcad`; `pnpm lite:start` serves both; the client is `http://<host>:6768/web-index.html`.
+- **Deployment target**: a single host on a LAN. Assume modest CPU/RAM, no GPU, no public ingress, no cloud account, no orchestrator.
+- **One host, one identity**: `pnpm lite:provision` exports one shared web device identity to `~/.orca/web-auth.json`, which the server injects before the client boots so every browser in the house reuses it. Per-browser pairing is the fallback, not the normal path.
+- **Not in this fork**: the Electron desktop shell, the mobile app, Casks, and `cloud/apps/*` (relay, relay-edge, push, …). `cloud/packages/*` survive only as shared contracts. Do not restore these trees or add cloud-only features and dependencies.
+- **Network posture**: `orcad` binds loopback by default and admits only localhost, LAN, and Tailscale peers unless `--allow-public`. Intranet access is the supported case; never make the public internet, a relay, or a hosted service a requirement.
+
 # Checks
 
 - **Gate**: `pnpm check:changed` runs format, lint, typecheck, the tests that import your changes, and the ratchets your paths select, and prints only failures. Run it once when you are done editing (and again after a rebase or fix), then push. A pass is cached, so don't rerun it "to be sure", and don't also run `pnpm tc`, `pnpm lint`, or the full suite. Never `--no-verify`.
@@ -5,27 +15,32 @@
 - Run checks in the foreground with `timeout 900`. Don't background them and poll with `sleep`.
 - Stacked PRs: `ORCA_CODE_QUALITY_BASE=<ref>` or `--base=<ref>`; `--base=HEAD` covers only uncommitted edits.
 - CI: `gh pr checks --watch` or `gh run watch <id> --compact --exit-status` (no polling). Read failures with `gh run view <id> --log-failed`; for long logs, filter with `grep -nE "error|FAIL|✗"` instead of tailing.
+- **Lite build/run**: `pnpm lite:build` then `pnpm lite:start`; `pnpm lite:check` syntax-checks the lite scripts; `pnpm lite:provision -- --pairing-url <url>` writes the shared web identity; `pnpm dev:web` is the browser-client dev server.
 
 # Repo Rules
 
 - Ensure main is always releasable
 - Never break the CI. If it's broken, merge fixes.
-- **Tests are the exception.** Prove a change by running it (app via CDP screenshot, CLI, script), not by committing a test. Commit one only for logic where a silent regression is costly: parsers/codecs/round-trips, security boundaries (escaping, path traversal, auth, crypto), persistence/migrations/data loss, concurrency or state-machine invariants, cross-platform paths. It must call real code with minimal mocks, hardcode its expectations, and fail if the fix is reverted; prefer one invariant over many examples. Never test UI behavior ("button does X"), wiring/IPC glue, mock calls, copy, constants, or timing. Critical user flows belong in the golden E2E journeys (`tests/e2e/golden-journeys`), not unit tests. Delete low-value tests you touch instead of updating them. Perf contracts: `*.performance.test.*` only ([rules](./docs/agents-md-refs/test-antipatterns.md#perf-contracts)); more in [anti-patterns](./docs/agents-md-refs/test-antipatterns.md).
+- **Tests are the exception.** Prove a change by running it (browser client via CDP screenshot, CLI, script), not by committing a test. Commit one only for logic where a silent regression is costly: parsers/codecs/round-trips, security boundaries (escaping, path traversal, auth, crypto), persistence/migrations/data loss, concurrency or state-machine invariants, cross-platform paths. It must call real code with minimal mocks, hardcode its expectations, and fail if the fix is reverted; prefer one invariant over many examples. Never test UI behavior ("button does X"), wiring/IPC glue, mock calls, copy, constants, or timing. Critical user flows are proven by driving the browser client against a lite build, not by unit tests; the Electron golden journeys (`tests/e2e/golden-journeys`) are upstream-only and do not run here. Delete low-value tests you touch instead of updating them. Perf contracts: `*.performance.test.*` only ([rules](./docs/agents-md-refs/test-antipatterns.md#perf-contracts)); more in [anti-patterns](./docs/agents-md-refs/test-antipatterns.md).
 
 # Design System
 
-All UI work — layout, color, typography, spacing, component selection, UX behavior — must follow [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md). Use the tokens defined in `src/renderer/src/assets/main.css` (the canonical source) and the shadcn primitives in `src/renderer/src/components/ui/`. Don't invent new color values, font sizes, or shadow tiers when a documented one already covers the role.
+All UI work — layout, color, typography, spacing, component selection, UX behavior — must follow [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md). Use the tokens defined in `src/renderer/src/assets/main.css` (the canonical source) and the shadcn primitives in `src/renderer/src/components/ui/`. Don't invent new color values, font sizes, or shadow tiers when a documented one already covers the role. The browser client is built from `src/renderer`, so these tokens are the shipped look.
 
-# Electron UI Validation
+# Web Client UI Validation
 
-- Always run tests and agent-launched apps in the background with `ORCA_BACKGROUND_LAUNCH=1`.
-- Never steal monitor focus or reveal test windows: no `show()`, `showInactive()`, `bringToFront()`, `app.focus()`, or OS activation. Use CDP screenshots of hidden renderers.
-- Keep native-focus and visible-window tests paused on the user's desktop; run them on an isolated display or CI.
-- Rebuild modified launch-policy code before running an app (stale build wrappers are not safe).
-- Use the `$electron` skill and Playwright CDP for rendered Orca UI checks. Do not use computer-use for Orca UI validation.
-- Rendered UI E2E checks need an explicit, reproducible viewport and state.
-- Screenshot presentational components without Electron: `pnpm fixtures:shot <id>` ([fixtures](docs/agents-md-refs/component-fixtures.md)).
-- Screenshots/GIFs: dev build with seeded data, fixtures or mockups only; never real data.
+- No Electron shell in this fork; validate the browser client, never a desktop window.
+- Production shape: `pnpm lite:build && pnpm lite:start`, then open `http://127.0.0.1:6768/web-index.html` in a real browser. For a LAN check, start `orcad` with `--bind <LAN IP>` or `--bind 0.0.0.0` — an explicit operator choice, not a default.
+- Dev shape: `pnpm dev:web` (Vite on 127.0.0.1).
+- Rendered UI checks need an explicit, reproducible viewport and state; screenshot presentational components without a server with `pnpm fixtures:shot <id>` ([fixtures](docs/agents-md-refs/component-fixtures.md)).
+- Screenshots/GIFs: seeded data, fixtures or mockups only; never real data.
+
+# Deployment & Ops
+
+- One instance per data directory (`ORCA_USER_DATA`, default `~/.orca`); the instance lock forbids two `orcad` processes sharing it.
+- Run as the user's service, not root; keep the data directory and `web-auth.json` across upgrades so browsers stay paired.
+- Upgrade = rebuild (`pnpm lite:build`), restart the service, same data directory.
+- The data directory is the backup: profile, state, and the shared web identity live there.
 
 # Code Style
 
@@ -47,10 +62,11 @@ Never use vague names like `helpers`, `utils`, `common`, `misc`, or `shared-stuf
 Every change must consider these areas:
 
 1. Cross-Platform Support (mac/linux/windows)
-   - Guard platform-specific behavior at runtime; use platform-aware shortcuts, paths, and existing process wrappers. Before changing platform-specific code, processes, shells, shortcuts, paths, or native modules, read [`docs/agents-md-refs/cross-platform-support.md`](./docs/agents-md-refs/cross-platform-support.md).
-2. Remote hosts
-   - Features should work locally and on remote hosts
-3. Mobile
+   - The host is whatever the household owns; guard platform-specific behavior at runtime and use platform-aware paths, shells, and process wrappers. Before changing platform-specific code, processes, shells, shortcuts, paths, or native modules, read [`docs/agents-md-refs/cross-platform-support.md`](./docs/agents-md-refs/cross-platform-support.md).
+2. Single-host resources
+   - One modest machine serves every browser in the house: keep idle CPU, timers, memory, and disk writes small; no cluster, queue, or multi-node assumptions.
+3. Remote hosts
+   - Features should work on the host itself and on remote hosts it connects to.
 4. Folder Workspaces
    - Don't assume every workspace is a git worktree.
 
