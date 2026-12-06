@@ -108,7 +108,6 @@ docs/**
 !docs/agents-md-refs/**
 !docs/orca-lite/
 !docs/orca-lite/**
-!docs/agent-skill-sharing-implementation-checklist.md
 !docs/mobile-terminal-shortcut-bar.md
 
 .stably/*
