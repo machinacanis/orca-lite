@@ -15,12 +15,10 @@
     // orca-lite ships no mobile app; this harness imports the deleted mobile/src tree and never runs here.
     "../tests/e2e/remote/mobile-mirror/**",
     "../tests/layout-owner-e2e/helpers/paired-mobile-client.ts",
-    "../tests/layout-owner-e2e/helpers/phone-feed-list.ts",
     "../tests/layout-owner-e2e/helpers/phone-mirror-topology.ts",
     "../tests/layout-owner-e2e/headless-serve-mobile-native-chat-identity.spec.ts",
     "../tests/layout-owner-e2e/layout-compat-old-phone-on-new-server.spec.ts",
     "../tests/layout-owner-e2e/paired-mobile-serve-restart-terminal-tabs.spec.ts",
-    "../tests/layout-owner-e2e/ssh-orcad-phone-feed-list.spec.ts",
     "../tests/layout-owner-e2e/paired-two-desktops-and-phone-tabs.spec.ts",
     "../tests/layout-owner-e2e/headless-serve-phone-diff-open.spec.ts",
     "../tests/layout-owner-e2e/empty-split-group-first-open.spec.ts",
