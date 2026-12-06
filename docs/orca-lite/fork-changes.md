@@ -37,10 +37,10 @@ Upstream pairs every browser separately; a household host should not need a pair
 - `--web-auth-file <file>` — `orcad-command-arguments.ts` (parsing/usage) and `orcad-start-contract.ts` (`webAuthFile` option).
 - `src/main/orcad/host-runtime/orcad-runtime-rpc.ts` — defaults the path to `<userDataPath>/web-auth.json` and exports `ORCA_LITE_WEB_AUTH_FILE` for the static handler.
 - `src/main/runtime/rpc/transports/websocket/static-web-client-handler.ts`:
-  - `GET /web-auth/state.json` — the parsed state, `Cache-Control: no-store`, `404` when the file is unset or fails the schema;
+  - `GET /web-auth/state.json` — the parsed state, `Cache-Control: no-store`, `404` when the file is unset, fails the schema, or comes from a public source (the same source policy as the WebSocket);
   - `GET /web-auth/bootstrap.js` — the injected bootstrap;
   - `/web-index.html` — when the state parses, `injectLiteWebAuth` rewrites the client's single `<script type="module" src=…>` into `await import(bootstrap); await import(entry)`.
-- `src/shared/web-client/lite-web-auth.ts` — the zod schema, the bootstrap script, and the HTML injection. The bootstrap always writes the environment into `localStorage`; when the state carries a key and `crypto.subtle` exists it also stores the Ed25519 key in IndexedDB (`orca-web-device-keys`). On any failure it logs `[orca-lite] shared web auth unavailable` and the normal pairing UI loads.
+- `src/shared/web-client/lite-web-auth.ts` — the zod schema, the bootstrap script, and the HTML injection. The bootstrap writes the environment into `localStorage` with `endpoints[0].endpoint` rewritten to the page's own origin, so LAN, tailnet, and tunnel addresses all work from one state file; when the state carries a key and `crypto.subtle` exists it also stores the Ed25519 key in IndexedDB (`orca-web-device-keys`). On any failure it logs `[orca-lite] shared web auth unavailable` and the normal pairing UI loads.
 
 The state file is a credential: a private key on secure origins, a device token on plain http. Keep it out of the repo, backups included, and leave its `0600` mode alone.
 

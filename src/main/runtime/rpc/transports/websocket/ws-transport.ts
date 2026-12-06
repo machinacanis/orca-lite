@@ -226,7 +226,9 @@ export class WebSocketTransport implements RpcTransport {
     await assertPortNotShadowingListener(this.host, port)
     // Without an HTTP request listener, plain HTTP hangs instead of receiving 404 (#30100).
     const httpServer = createHttpServer(
-      this.staticRoot ? createStaticWebClientHandler(this.staticRoot) : answerWithoutWebClient
+      this.staticRoot
+        ? createStaticWebClientHandler(this.staticRoot, this.sourceGuard)
+        : answerWithoutWebClient
     )
 
     await new Promise<void>((resolve, reject) => {

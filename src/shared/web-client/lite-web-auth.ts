@@ -51,7 +51,15 @@ try {
   if (!environment?.id || !endpoint?.publicKeyB64) {
     throw new Error('web-auth-state-invalid');
   }
-  localStorage.setItem('orca.web.runtimeEnvironment.v1', JSON.stringify(environment));
+  // The page's own origin is the reachable endpoint: LAN, tailnet and tunnel addresses share one state.
+  const pageEndpoint = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+  const stored = {
+    ...environment,
+    endpoints: environment.endpoints.map((entry, index) =>
+      index === 0 ? { ...entry, endpoint: pageEndpoint } : entry
+    )
+  };
+  localStorage.setItem('orca.web.runtimeEnvironment.v1', JSON.stringify(stored));
   localStorage.setItem('orca.web.e2eeV2Hosts.v1', JSON.stringify([endpoint.publicKeyB64]));
   // Plain-http origins have no crypto.subtle and sign in with endpoints[0].deviceToken instead.
   if (state.publicKeyB64 && state.deviceId && state.pkcs8B64 && globalThis.crypto?.subtle) {

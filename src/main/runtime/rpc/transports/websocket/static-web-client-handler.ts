@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http'
 import { basename, extname, isAbsolute, posix, relative, resolve } from 'node:path'
+import type { WebSocketSourceGuard } from './source-admission/ws-network-source-guard'
 import { readBundledWebClientFiles } from '../../../../../shared/web-client/bundled-web-client-manifest'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 import { LAYOUT_OWNER_META_NAME } from '../../../../../shared/workspace-layout/layout-owner-startup'
@@ -33,7 +34,10 @@ export const answerWithoutWebClient: RequestListener = (_request, response) => {
   writeHttpStatus(response, 404)
 }
 
-export function createStaticWebClientHandler(staticRoot: string): RequestListener {
+export function createStaticWebClientHandler(
+  staticRoot: string,
+  sourceGuard?: WebSocketSourceGuard
+): RequestListener {
   const liteWebAuthFile = process.env.ORCA_LITE_WEB_AUTH_FILE
   const resolvedRoot = resolve(staticRoot)
   let files: ReadonlySet<string> | undefined
@@ -48,7 +52,7 @@ export function createStaticWebClientHandler(staticRoot: string): RequestListene
     return answerWithoutWebClient
   }
   return (request, response) => {
-    void handleStaticRequest(resolvedRoot, files, liteWebAuthFile, request, response)
+    void handleStaticRequest(resolvedRoot, files, liteWebAuthFile, sourceGuard, request, response)
   }
 }
 
@@ -56,6 +60,7 @@ async function handleStaticRequest(
   staticRoot: string,
   files: ReadonlySet<string> | undefined,
   liteWebAuthFile: string | undefined,
+  sourceGuard: WebSocketSourceGuard | undefined,
   request: IncomingMessage,
   response: ServerResponse
 ): Promise<void> {
@@ -74,6 +79,11 @@ async function handleStaticRequest(
     return
   }
   if (pathname === LITE_WEB_AUTH_STATE_PATH) {
+    // The state file carries the device credential; apply the same source policy as the WebSocket.
+    if (sourceGuard && !sourceGuard.admit(request.socket.remoteAddress)) {
+      writeHttpStatus(response, 404)
+      return
+    }
     await sendLiteWebAuthState(liteWebAuthFile, request, response)
     return
   }
