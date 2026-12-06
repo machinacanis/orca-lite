@@ -178,6 +178,12 @@ try {
   console.log(
     `[orca-lite] shared web auth written to ${outPath} (${device}env ${exported.environment.id})`
   )
+  // Secure-origin pairing swaps the token for a key sentinel; plain-http origins cannot authenticate with it.
+  if (exported.environment.endpoints[0].deviceToken?.startsWith('migrated:')) {
+    console.warn(
+      '[orca-lite] key-only state: plain-http origins (LAN/tailnet IP) cannot authenticate; provision over the origin those browsers use'
+    )
+  }
 } finally {
   await browser.close()
 }
