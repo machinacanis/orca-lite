@@ -104,7 +104,7 @@ The workflows are **upstream-owned**, not fork-maintained. Restore every file ve
 
 ## Current state
 
-As of 2026-12-07: `main` merged `upstream/main` @ `0814610` in `dfa390cf17f5` (PR #8), and its delta to `upstream/main` is the 30-path layer — the 29-path lite layer (21 modified, 8 added) plus the react-compiler baseline correction. The parity assertion above prints nothing.
+As of 2026-12-08: `main` merged `upstream/main` @ `4196353` in `7e5b8b7231b9` (round 8, 213 upstream commits), and its delta to `upstream/main` is the 30-path layer — the 29-path lite layer (21 modified, 8 added) plus the react-compiler baseline correction. The parity assertion above prints nothing.
 
 ## Cadence
 
