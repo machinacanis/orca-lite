@@ -2190,7 +2190,9 @@
     "taskSearchRetry": "Réessayer",
     "goToWebsite": "Accéder à {{value0}}",
     "websiteBadge": "Site web",
-    "openWebsiteInNewTab": "Ouvrir dans un nouvel onglet de navigateur"
+    "openWebsiteInNewTab": "Ouvrir dans un nouvel onglet de navigateur",
+    "noMatches": "Aucun résultat",
+    "loadingResults": "Chargement des résultats de recherche"
   },
   "auto": {
     "App": {
@@ -2416,6 +2418,7 @@
           "removeProjectFailed": "Échec de la suppression du projet",
           "wslFilesystemBoundaryTitle": "Ce projet est stocké sur un lecteur Windows",
           "wslFilesystemBoundaryDescription": "Git pour ce projet s'exécute dans {{distro}}, qui atteint les lecteurs Windows via le pont du système de fichiers WSL. Attendez-vous à ce que git soit environ 20 fois plus lent que sur une copie stockée dans {{distro}}.",
+          "moveProjectFailed": "Impossible de déplacer le projet",
           "moveToGroupOtherHost": "Impossible de déplacer le projet dans le groupe",
           "moveToGroupOtherHostDesc": "L’ordinateur sur lequel ce projet s’exécute n’a pas ce groupe. Un projet ne peut rejoindre que les groupes enregistrés sur son propre ordinateur.",
           "pendingRemovalRefused": "Le serveur a conservé un projet que vous avez supprimé pendant qu'il était hors ligne",
@@ -3829,8 +3832,7 @@
         "workspaceSection": "Espace de travail",
         "noWorkspaceYet": "Aucun pour l'instant",
         "issueDescriptionLabel": "Description de l’issue",
-        "namedUserUpdatedIssue": "{{name}} a mis à jour l’issue · {{time}}",
-        "someoneUpdatedIssue": "Quelqu’un a mis à jour l’issue · {{time}}"
+        "issueUpdated": "Mis à jour {{time}}"
       },
       "LinearItemDrawer": {
         "04008e6c46": "Démarrer l'espace de travail",
@@ -21458,6 +21460,8 @@
         "chooseInAgentPicker": "Choisir dans le sélecteur d'agents…",
         "searchModels": "Rechercher des modèles…",
         "noModelsMatch": "Aucun modèle ne correspond à votre recherche.",
+        "noEffortLevels": "Aucun niveau d’effort disponible",
+        "notSet": "Non défini",
         "toggleOption": "Basculer {{value0}}",
         "pillAccessibleName": "{{value0}} {{value1}}",
         "sentNotConfirmed": "Envoyé à l'agent — non confirmé",
@@ -21662,6 +21666,7 @@
         "responding": "L'agent répond",
         "working": "Fonctionnement…",
         "stopping": "Arrêt en cours…",
+        "waitingFor": "En attente : {{agent}}…",
         "queueAfterStop": "Mettez un message en file d'attente pour l'exécuter après l'arrêt",
         "sendAfterStop": "Envoyez un message pour l'exécuter après l'arrêt",
         "thinking": "Réflexion en cours",
@@ -21886,6 +21891,7 @@
         "autoReviewApproveHint": "{{agent}} peut retenter cette action exacte une fois. Sa revue vérifie toujours la nouvelle tentative.",
         "truncatedResponse": "Réponse du fournisseur tronquée (taille d’origine : {{bytes}} octets).",
         "accountSwitch": "Ce tour se termine sur {{from}}. Votre prochain message utilisera {{to}}.",
+        "antigravityNativeAccountChanged": "Le compte natif d’Antigravity a changé. Sélectionnez à nouveau le compte dans « Comptes de fournisseurs d'IA » avant de lancer agy.",
         "accountNotMoved": "Impossible de déplacer ce chat vers {{to}} : {{reason}}",
         "modelFallback": "Claude a changé de modèle : {{from}} → {{to}}.",
         "forkedFrom": "Branche créée à partir de",
@@ -22139,6 +22145,7 @@
       },
       "contextUsage": {
         "label": "Contexte : {{used}} tokens sur {{window}}, {{percent}} % utilisés",
+        "percentLabel": "Contexte utilisé à {{percent}} %",
         "title": "Contexte",
         "estimated": "Estimation basée sur la dernière réponse.",
         "deferredNote": "Chargé à la demande. Non compté dans le total utilisé."
@@ -23215,9 +23222,7 @@
         "stepBlocked": "Fermez ou effacez les notes pour changer d’image",
         "title": "Notes",
         "undo": "Annuler",
-        "zoom": "Zoom",
         "zoomIn": "Zoom avant",
-        "zoomOut": "Zoom arrière",
         "annotateTooLarge": "Cette image est trop grande pour y dessiner des notes (plus de 33 mégapixels).",
         "imageNotReady": "L’image n’est pas encore prête.",
         "closeNoMessageBox": "Aucune zone de message.",
@@ -24719,6 +24724,7 @@
       "markdownOpenFailed": "Impossible d'ouvrir le fichier Markdown.",
       "fileDuplicateFailed": "Impossible de dupliquer « {{name}} ».",
       "fileCreateFailed": "Impossible de créer « {{name}} ».",
+      "undoCreateKeptContent": "L’annulation a conservé « {{name}} », car du contenu a été ajouté après sa création.",
       "fileMoveFailed": "Impossible de déplacer « {{name}} ».",
       "fileRenameFailed": "Impossible de renommer « {{name}} ».",
       "worktreeCreateFailed": "Impossible de créer l’arbre de travail.",
@@ -27509,7 +27515,8 @@
     }
   },
   "startupFailure": {
-    "title": "Orca n'a pas pu démarrer"
+    "title": "Orca n'a pas pu démarrer",
+    "finishFailed": "Orca n'a pas pu terminer son démarrage : {{detail}}"
   },
   "wslDriveProject": {
     "label": "Git",
@@ -27864,6 +27871,7 @@
     "noModels": "Aucun modèle ne correspond à votre recherche.",
     "argumentsTerminalHint": "S’applique uniquement aux lancements dans le terminal (CLI)",
     "searchAgentModels": "Rechercher des modèles {{agent}}…",
+    "searchAllModelsAndAgents": "Rechercher parmi tous les modèles et agents",
     "moreModelsWithCount": "Plus de modèles ({{total}})",
     "select": "Choisir un agent",
     "promptPlaceholder": "Ajouter un prompt (facultatif) : / pour les skills, @ pour les fichiers",
@@ -31935,5 +31943,10 @@
     "stopping": "Attendez que l’agent soit arrêté avant d’envoyer les messages en attente.",
     "unavailable": "Attendez que la conversation soit prête avant d’envoyer les messages en attente.",
     "working": "Attendez que l’agent ait terminé avant d’envoyer les messages en attente."
+  },
+  "workspaceCleanup": {
+    "removal": {
+      "replacementCheckoutKept": "Ce dossier a été conservé car un nouveau checkout l’utilise désormais"
+    }
   }
 }

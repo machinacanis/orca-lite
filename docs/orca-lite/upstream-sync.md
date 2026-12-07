@@ -14,7 +14,9 @@ This clone is partial (`blob:none`) with `upstream` as the promisor, so keep tha
 
 ## Merge, don't rebase
 
-Fork work is a handful of commits that delete ~4,300 files. Rebasing replays them one by one onto the new upstream and re-resolves modify/delete conflicts per commit; a merge resolves them once and keeps upstream history intact. Never squash upstream commits, and never `git merge -X ours upstream/main`: that silently drops upstream changes to files both sides touched.
+The fork delta is ~29 paths: a lite layer on top of an upstream-complete tree. Rebasing replays those patches onto the new upstream; a merge resolves conflicts once and keeps upstream history intact. Never squash upstream commits, and never `git merge -X ours upstream/main`: that silently drops upstream changes to files both sides touched.
+
+Expect 0–1 conflicts per round. Every restored tree (`mobile/`, `cloud/apps/`, `Casks/`, the Electron shell) matches the merge base byte for byte, so upstream edits apply cleanly. Only the 21 modified lite-layer files can conflict, and only when upstream edits the same hunk. Do not hand-edit restored files: that turns a clean upstream change into a conflict next round.
 
 ## Procedure
 
@@ -27,15 +29,17 @@ Fork work is a handful of commits that delete ~4,300 files. Rebasing replays the
    git log --oneline --no-decorate main..upstream/main
    ```
 
-2. Read the incoming delta, and check whether it lands on paths the fork removed or changed.
+2. Read the incoming delta, and check whether it lands on the 21 lite-layer files.
 
    ```bash
    git diff --stat main...upstream/main
-   git diff --name-only main...upstream/main -- mobile Casks cloud/apps src/main/index.ts electron.vite.config.ts
+   git diff --name-only main...upstream/main -- mobile cloud/apps Casks cloud/packages src/main/index.ts electron.vite.config.ts
 
    BASE=$(git merge-base main upstream/main)
-   git diff --name-only "$BASE" main --diff-filter=AM   # fork-touched files: expect conflicts here
+   git diff --name-status "$BASE" main --diff-filter=AM   # fork-touched files: expect conflicts here
    ```
+
+   Anything under `mobile cloud/apps Casks cloud/packages src/main/index.ts electron.vite.config.ts` is upstream work and must merge without intervention, not a fork change.
 
 3. Merge.
 
@@ -46,17 +50,18 @@ Fork work is a handful of commits that delete ~4,300 files. Rebasing replays the
 
 4. Resolve.
 
-   - `DU`/`UD` inside a removed tree: keep the deletion — `git rm -r -- <path>`.
+   - Upstream owns every path outside the lite layer. A conflict in a restored tree means the fork strayed from parity: take the upstream file (`git restore --source=upstream/main -- <path>`) and let the next assertion prove it.
    - Content conflict in a file from [fork-changes](./fork-changes.md#modified-upstream-files): keep the fork behavior, re-apply it on top of upstream's change when upstream rewrote the surrounding code.
-   - `package.json`: keep `name: orca-lite`, `private`, `bin`, the `lite:*` scripts, and `ORCA_LITE_SKIP_GLIBC_FLOOR=1` on `build:orcad`.
+   - `package.json`: keep `name: orca-lite`, `private`, `main`, the `orca` + `orca-lite` bins, the `lite:*` scripts, and the mandatory `build:mobile-web` step in `lite:build`.
 
-5. Re-check the removed trees. Upstream **new** files under them merge in without a conflict, so inspect instead of trusting the merge.
+5. Assert tree parity. This is the whole point of the restored tree and must print nothing.
 
    ```bash
-   git ls-files -- mobile Casks cloud/apps src/main/index.ts electron.vite.config.ts   # must print nothing
+   git diff --stat upstream/main HEAD -- mobile cloud/apps Casks cloud/packages \
+     electron.vite.config.ts src/main/index.ts
    ```
 
-   If it prints paths: `git rm -r -- <path>` and include it in the merge commit.
+   Also check that the fork's entire delta is still the lite layer: `git diff --stat "$BASE" HEAD` should list ~29 paths (21 modified, 8 added).
 
 6. Install and verify.
 
@@ -67,7 +72,7 @@ Fork work is a handful of commits that delete ~4,300 files. Rebasing replays the
    pnpm lite:start
    ```
 
-   Open `http://127.0.0.1:6768/web-index.html`: the client loads, the console has no `[orca-lite] shared web auth unavailable`, the provisioned identity is already paired, and a terminal runs.
+   Open `http://127.0.0.1:6768/web-index.html`: the client loads, the console has no `[orca-lite] shared web auth unavailable`, the provisioned identity is already paired, and a terminal runs. Confirm `out/orcad/out/mobile-web/manifest.json` exists with the buildId from `pnpm build:mobile-web`; phones fetch it over the authenticated `mobileWeb.bundle.*` RPC, not a static route.
 
 7. Push.
 
@@ -77,32 +82,30 @@ Fork work is a handful of commits that delete ~4,300 files. Rebasing replays the
 
 ## `.github/workflows`
 
-The workflows are **fork-maintained**, not upstream-owned. Upstream changes CI for the desktop shell, the mobile app, the cloud apps, and release channels this fork does not ship, so a plain merge keeps jobs that can only fail. This is a fixed step of every sync, done in the merge commit:
+The workflows are **upstream-owned**, not fork-maintained. Restore every file verbatim during a sync; do not trim jobs, rewrite `needs:`, or delete files for paths this fork does not ship. `docs.yml` is the only exception: it builds the fork's docs site and stays fork-owned.
 
-1. List each added or modified workflow's jobs and mark each as **(a)** needs a removed tree (`mobile/`, `cloud/apps/*`, `electron.vite.config.ts`, `src/main/index.ts`) or Electron packaging/signing/publishing, **(b)** needs a platform or input the fork lacks (a real WSL host, a macOS native app, release tags), or **(c)** runnable here.
-2. A workflow whose jobs are all (a)/(b) is **dropped**: take the deletion, do not restore the file.
-3. A mixed workflow keeps only its (c) jobs. Rebuild `needs:` so no job names a removed one, and drop removed jobs from an aggregate gate's `needs:` **and** from its per-job result checks — an empty result reads as a failure, not as "skipped".
-4. Strip removed paths from kept jobs: `working-directory: mobile`, `mobile/pnpm-lock.yaml` cache keys, mobile-only steps, and `mobile` entries in oxlint globs or workspace arguments.
-5. `docs.yml` is the exception: keep the fork's version.
-
-Validate every touched file before pushing: parse it as YAML; assert every remaining `needs:` entry names a job in the same file; assert every `uses: ./.github/workflows/…` names a workflow that still exists. A dangling `needs:` silently skips the downstream job, and a dangling reusable-workflow call fails the run.
+- A workflow whose runner does not exist in this repo (`xcode-27`, `blacksmith-6vcpu-macos-15`) is disabled at the GitHub level with `gh workflow disable <name>`, not edited.
+- A workflow that needs release/signing/publish secrets this repo lacks is restored and disabled the same way; manual-dispatch workflows can stay enabled.
+- Runner label substitutions (Blacksmith/xcode → GitHub-hosted labels) are the only permitted file edits, and only if the job is otherwise runnable.
+- Validate every touched file before pushing: parse it as YAML; assert every `needs:` entry names a job in the same file (normalize a scalar string as one name); assert every `uses: ./.github/workflows/…` names a workflow that still exists. A dangling `needs:` silently skips the downstream job, and a dangling reusable-workflow call fails the run.
 
 ## Traps
 
-| Trap                                                                                           | Symptom                                                      | Fix                                                                                                                                               |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Upstream adds files under a removed tree                                                       | `git ls-files -- mobile …` non-empty                         | `git rm -r` them in the merge commit                                                                                                              |
-| Upstream rewrites the web client entry (more than one module script, different tag shape)      | shared identity silently skipped; browser asks to pair       | `injectLiteWebAuth` returns `null` by design — check `curl -sI http://127.0.0.1:6768/web-auth/state.json` and adapt the injection to the new HTML |
-| Upstream makes the mobile web manifest mandatory again                                         | `lite:build` fails on missing `out/mobile-web/manifest.json` | restore the optional-manifest guards listed in [fork-changes](./fork-changes.md#build)                                                            |
-| Upstream drops `ORCA_LITE_SKIP_GLIBC_FLOOR` from `build:orcad`                                 | local build fails the glibc floor check                      | re-apply it in `package.json`                                                                                                                     |
-| Upstream changes `--web-client-root`, `/web-index.html`, or the static handler's allowed paths | launcher starts, browser gets 404                            | re-check `run-orcad.mjs` arguments and `static-web-client-handler.ts` routes                                                                      |
-| `.github/workflows` gains desktop/mobile/cloud jobs                                            | fork Actions fail on trees the fork deleted                  | apply the [workflow policy](#githubworkflows): drop all-(a)/(b) files, trim mixed ones, rewire `needs:`                                           |
-| Upstream renamed `web-auth` state fields                                                       | state parses to `null`, client falls back to pairing         | update the zod schema in `src/shared/web-client/lite-web-auth.ts` and re-provision                                                                |
+| Trap                                                                                           | Symptom                                                    | Fix                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Restoring a tree makes trim-only config stale                                                  | `check:changed` or a ratchet fails on missing mobile paths | revert the changed files to upstream (tsconfigs, selector, run-lint, baselines); never re-add exclusions                                          |
+| A restored file was hand-edited                                                                | next sync reports a modify/delete or content conflict      | `git restore --source=upstream/main` the file; move the fork change into the lite layer                                                           |
+| Upstream rewrites the web client entry (more than one module script, different tag shape)      | shared identity silently skipped; browser asks to pair     | `injectLiteWebAuth` returns `null` by design — check `curl -sI http://127.0.0.1:6768/web-auth/state.json` and adapt the injection to the new HTML |
+| Upstream changes the mobile-web build contract                                                 | `lite:build` fails before `build:orcad`                    | update `lite:build` to run the upstream `build:mobile-web` step; the bundle is mandatory                                                          |
+| Upstream removes the local glibc-floor skip                                                    | local build fails the glibc floor check                    | restore the `CI === 'true'` guard in `build-orcad-prebuilds.mjs`                                                                                  |
+| Upstream changes `--web-client-root`, `/web-index.html`, or the static handler's allowed paths | launcher starts, browser gets 404                          | re-check `run-orcad.mjs` arguments and `static-web-client-handler.ts` routes                                                                      |
+| A workflow uses a Blacksmith/xcode runner                                                      | the job queues forever                                     | `gh workflow disable <name>`; do not edit the file                                                                                                |
+| Upstream renamed `web-auth` state fields                                                       | state parses to `null`, client falls back to pairing       | update the zod schema in `src/shared/web-client/lite-web-auth.ts` and re-provision                                                                |
 
 ## Current state
 
-As of 2026-12-07: `main` (`d8164831d`) sits on upstream base `8643372bde2` and matches `upstream/main` for that round.
+As of 2026-12-07: the `restore/full-upstream-parity` branch merged `upstream/main` @ `3b140bc` and its delta to `upstream/main` is the 29-path lite layer (21 modified, 8 added). The parity assertion above prints nothing.
 
 ## Cadence
 
-Sync before starting fork work that touches runtime files, and after any upstream release worth running at home. Waiting longer only adds modify/delete pairs to resolve — the answer to each is still "keep the tree deleted".
+Sync before starting fork work that touches runtime files, and after any upstream release worth running at home. Waiting longer no longer adds modify/delete pairs — it only adds upstream edits to the 21 lite-layer files and ordinary upstream changes that merge cleanly.

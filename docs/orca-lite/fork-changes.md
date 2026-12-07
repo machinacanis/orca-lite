@@ -1,21 +1,16 @@
 # orca-lite fork changes
 
-orca-lite is the intranet-deployment fork of Orca: the same runtime and web UI, packaged to run on one always-on household host and reached from browsers on the local network. The positioning and day-to-day rules live in [`AGENTS.md`](../../AGENTS.md); this file records what the fork changes against upstream, so an upstream merge can tell fork work from upstream work.
+orca-lite is the intranet-deployment fork of Orca: the same runtime and web UI, packaged to run on one always-on household host and reached from browsers on the local network. The positioning and day-to-day rules live in [`AGENTS.md`](../../AGENTS.md); this file records the fork's delta against upstream, so an upstream merge can tell fork work from upstream work.
 
-Baseline: `StablyAI/orca` @ `36957c6` (merge base of `main` and `upstream/main`). The four lite commits (`dc48369..17a0186`) change 4,331 paths, +480 / −682,493 lines; this file and `upstream-sync.md` are documentation added later.
+Baseline: `StablyAI/orca` @ `3b140bc` (`upstream/main` as of 2026-12-07; the restore itself was cut at `e6cc3af`). The tree is **upstream-complete**: every upstream path exists at upstream content. The fork's whole delta is **29 paths** at the baseline — 21 modified files and 8 added files (including the CJK font license upstream keeps at `mobile/assets/fonts/FiraCode-OFL.txt` and the fork serves as `MapleMonoNF-CN-OFL.txt`). The 4,349 restored upstream files (30.68 MB: `mobile/`, `cloud/apps/*`, the Electron shell, `Casks/`, workflows) are not fork work; do not edit them. While `main` predates the restore the PR carries three restore-window adaptations (32 paths total, 23 modified + 9 added), each keyed to the comparison base and due for removal or re-check once `main` has the trees:
+
+- `.github/scripts/check-root-directory-entries.mjs` — temporary root-entry allowlist for `Casks`, `electron.vite.config.ts`, and `mobile`; drop the entries after the merge.
+- `config/scripts/preflight/changed-checks/check-changed-code-quality.mjs` — skips `mobile/` and `cloud/apps/` in the changed-code and React Doctor gates only while those trees are absent from the comparison base; it self-heals, no cleanup needed.
+- `config/scripts/preflight/changed-checks/restored-tree-base.mjs` — the base-tree probe behind that skip.
 
 ## Removed
 
-| Path                                           | Files | Why                                                                                                                                    |
-| ---------------------------------------------- | ----: | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `mobile/`                                      | 4,023 | Phone client, Expo app, RPC foundation, mobile modules. Not shipped.                                                                   |
-| `cloud/apps/`                                  |   283 | Hosted services: `relay` (113), `relay-edge` (79), `push` (49), `connector-wake` (25), `relay-fence-broker` (10), `relay-ingress` (7). |
-| `cloud/dev/`, `cloud/docs/`, `cloud/security/` |     4 | Relay test runner and relay security evidence for the deleted apps.                                                                    |
-| `Casks/`                                       |     2 | Homebrew casks for the desktop app.                                                                                                    |
-| `electron.vite.config.ts`                      |     1 | Desktop build config.                                                                                                                  |
-| `src/main/index.ts`                            |     1 | Electron main entry; the desktop shell is not part of the fork.                                                                        |
-
-`cloud/packages/*` stays: `connector-contract` (CLI), `push-contract` (runtime push), and `relay-contract` (RPC relay types) are imported by the runtime; `cloud-database` and `postgres-schema` remain only for CI selection scripts.
+Nothing. `mobile/`, `cloud/apps/*`, `cloud/dev|docs|security`, `cloud/packages/*`, the Electron shell (`src/main/index.ts`, `electron.vite.config.ts`), `Casks/`, `native/`, and the complete `tests/` tree are present. Upstream owns all of them. Never trim a restored tree, never take an upstream deletion, and never hand-edit a restored file — the zero-conflict merge depends on byte parity.
 
 ## Added
 
@@ -45,39 +40,54 @@ Upstream pairs every browser separately; a household host should not need a pair
 
 The state file is a credential: a private key on secure origins, a device token on plain http. Keep it out of the repo, backups included, and leave its `0600` mode alone.
 
-### Build
+### CJK typography
 
-- `package.json` — `name: orca-lite`, `private: true`, `bin: orca-lite`, no `main`; scripts `lite:build`, `lite:build:orcad`, `lite:start`, `lite:check`, `lite:provision`; `build:orcad` sets `ORCA_LITE_SKIP_GLIBC_FLOOR=1`.
-- `config/scripts/orcad-distribution/prebuilds/build-orcad-prebuilds.mjs` — skips `verifyLinuxGlibcFloor` when `ORCA_LITE_SKIP_GLIBC_FLOOR=1`. The floor guards distributable binaries; a local build on the host that runs it does not need it.
-- Mobile web bundle is optional, so a web-only build succeeds:
-  - `server-bundle/build-orcad.mjs` stages `out/mobile-web` only when `out/mobile-web/manifest.json` exists;
-  - `orcad-artifacts.ts`, `orcad-standalone-artifacts.ts`, `orcad-artifact-identity.ts`, and `orcad-artifact-version.mjs` include the manifest and its assets only when present.
+- `src/renderer/src/assets/fonts/MapleMonoNF-CN-CJK.woff2` — the subset that keeps Chinese legible without a system CJK font; `MapleMonoNF-CN-OFL.txt` is its license.
+- `src/renderer/src/assets/main.css` declares the `@font-face` with a gated `unicode-range`; `mobile-page.css` and `rich-markdown-editor.css` carry it into the phone page and the markdown editor.
+- `app-font-family.ts`/`monospace-font-family.ts` (renderer, shared, and tests) and `font-suggestions.ts` put `Maple Mono NF CN` in the mono fallback chain.
+
+### Build and docs
+
+- `package.json` — `name: orca-lite`, `private: true`, `main: ./out/main/index.js`, `bin: { orca: ./out/cli/index.js, orca-lite: ./bin/orca-lite.mjs }` (the `orca` bin and `main` keep upstream CLI/Electron gates working), scripts `lite:build`, `lite:build:orcad`, `lite:start`, `lite:check`, `lite:provision`.
+- `lite:build` = `build:mobile-web` → `build:web` → `build:orcad`. The mobile web bundle is mandatory: upstream `build-orcad.mjs` stages `out/mobile-web` and refuses a package without it, so a lite build ships the phone page or fails.
+- `config/scripts/orcad-distribution/prebuilds/build-orcad-prebuilds.mjs` — runs `verifyLinuxGlibcFloor` only in CI (`CI=true`), and still honors `ORCA_LITE_SKIP_GLIBC_FLOOR=1`. The floor guards distributable binaries; a local build on the host that runs it does not need it, and the old `VAR=1` script prefix broke Windows shells.
+- `docs/orca-lite/*` — this file and the upstream sync procedure; `.gitignore` unignores them with the upstream `docs/**` rule.
 
 ## Modified upstream files
 
-Every path below is a merge conflict candidate; the fork's version is authoritative for the behavior described.
+Every path below is a merge conflict candidate; the fork's version is authoritative for the behavior described. Everything else is upstream content.
 
-| File                                                                         | Fork change                                               |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `package.json`                                                               | identity, bin, lite scripts, `ORCA_LITE_SKIP_GLIBC_FLOOR` |
-| `config/scripts/orcad-distribution/prebuilds/build-orcad-prebuilds.mjs`      | skip glibc floor under the env flag                       |
-| `config/scripts/orcad-distribution/server-bundle/build-orcad.mjs`            | optional mobile web staging                               |
-| `config/scripts/orcad-distribution/server-bundle/orcad-artifact-version.mjs` | hash only present mobile assets                           |
-| `src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts`            | optional mobile manifest in artifact lists                |
-| `src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts` | optional mobile manifest in standalone lists              |
-| `src/main/orcad/artifact-slots/orcad-artifact-identity.ts`                   | same, when listing a build directory                      |
-| `src/main/orcad/serve-startup/orcad-command-arguments.ts`                    | `--web-auth-file`                                         |
-| `src/main/orcad/serve-startup/orcad-start-contract.ts`                       | `webAuthFile` option                                      |
-| `src/main/orcad/host-runtime/orcad-runtime-rpc.ts`                           | default identity path + env export                        |
-| `src/main/runtime/rpc/transports/websocket/static-web-client-handler.ts`     | `/web-auth/*` routes and injection                        |
-| `src/main/runtime/rpc/server/runtime-rpc-state.ts`                           | comment-only removal                                      |
-| `src/main/runtime/rpc/transports/websocket/ws-transport.ts`                  | comment-only removal                                      |
+| File                                                                                   | Fork change                                                                     |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `package.json`                                                                         | identity, `orca` + `orca-lite` bins, `main`, lite scripts, mandatory mobile-web |
+| `config/scripts/orcad-distribution/prebuilds/build-orcad-prebuilds.mjs`                | glibc floor only in CI (env flag can still skip)                                |
+| `src/main/orcad/serve-startup/orcad-command-arguments.ts`                              | `--web-auth-file`                                                               |
+| `src/main/orcad/serve-startup/orcad-start-contract.ts`                                 | `webAuthFile` option                                                            |
+| `src/main/orcad/host-runtime/orcad-runtime-rpc.ts`                                     | default identity path + env export                                              |
+| `src/main/runtime/rpc/transports/websocket/static-web-client-handler.ts`               | `/web-auth/*` routes and injection                                              |
+| `src/main/runtime/rpc/transports/websocket/ws-transport.ts`                            | passes `sourceGuard` to the static handler (functional)                         |
+| `src/renderer/src/components/settings/repository/project/use-project-secrets-state.ts` | two `oxlint-disable` comments                                                   |
+| `src/renderer/src/app-shell/appearance/app-font-family.ts`                             | CJK mono fallback                                                               |
+| `src/renderer/src/app-shell/appearance/app-font-family.test.ts`                        | CJK mono fallback assertions                                                    |
+| `src/renderer/src/components/settings/appearance/fonts/font-suggestions.ts`            | CJK mono suggestion                                                             |
+| `src/shared/app-lifecycle/appearance/app-font-family.ts`                               | CJK mono fallback                                                               |
+| `src/shared/styles/monospace-font-family.ts`                                           | CJK mono fallback                                                               |
+| `src/shared/styles/monospace-font-family.test.ts`                                      | CJK mono fallback assertions                                                    |
+| `src/renderer/src/assets/main.css`                                                     | CJK `@font-face` and mono token                                                 |
+| `src/renderer/src/assets/mobile-page.css`                                              | CJK font stack                                                                  |
+| `src/renderer/src/assets/rich-markdown-editor.css`                                     | CJK font stack                                                                  |
+| `docs/STYLEGUIDE.md`                                                                   | CJK typography rule                                                             |
+| `AGENTS.md`                                                                            | fork positioning, parity assertion, workflow ownership                          |
+| `.gitignore`                                                                           | unignore `docs/orca-lite/`                                                      |
+| `.github/workflows/docs.yml`                                                           | fork docs site (the only fork-owned workflow)                                   |
+| `.github/scripts/check-root-directory-entries.mjs`                                     | restore-window root-entry allowlist (temporary)                                 |
+| `config/scripts/preflight/changed-checks/check-changed-code-quality.mjs`               | skip restored trees absent from the comparison base                             |
 
 ## Unchanged runtime surface
 
 - `orcad` still defaults to `127.0.0.1:6768` and admits only localhost, LAN, and Tailscale peers unless `--allow-public`.
-- Desktop and mobile pairing flags remain in the runtime; no client ships for them.
-- `src/renderer` is the web client source and `src/main` is the runtime; the fork only changes the entry, build, and identity paths.
+- The web client and the mobile-web bundle are the shipped surface; the desktop shell and native apps are upstream parity only.
+- `src/renderer` is the web client source and `src/main` is the runtime; the fork only changes the entry, build, desktop-parity files it does not touch, and identity paths.
 
 ## Verify
 
@@ -88,4 +98,4 @@ pnpm lite:start
 # open http://127.0.0.1:6768/web-index.html
 ```
 
-A good run loads the client without the `shared web auth unavailable` warning, shows the provisioned identity already paired, and runs a terminal.
+A good run loads the client without the `shared web auth unavailable` warning, shows the provisioned identity already paired, and runs a terminal. A phone gets its page from `out/orcad/out/mobile-web/manifest.json` through the authenticated `mobileWeb.bundle.*` RPC; there is no static `/mobile-web` HTTP route.

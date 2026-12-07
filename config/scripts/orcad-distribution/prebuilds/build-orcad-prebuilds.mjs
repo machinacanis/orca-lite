@@ -232,7 +232,7 @@ function linuxSlotRecord(slot, slotDir, libc) {
     }
     return { glibc: null }
   }
-  if (process.env.ORCA_LITE_SKIP_GLIBC_FLOOR !== '1') {
+  if (process.env.CI === 'true' && process.env.ORCA_LITE_SKIP_GLIBC_FLOOR !== '1') {
     floor.verifyLinuxGlibcFloor(slotDir, {
       targetArch: process.arch,
       glibcFloor: slotGlibcFloor(slot)
