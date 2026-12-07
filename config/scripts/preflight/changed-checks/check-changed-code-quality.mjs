@@ -13,7 +13,6 @@ import {
   JS_PLUGIN_DISABLE_PATTERN,
   SECONDARY_SCAN_DISABLE_PATTERN
 } from './secondary-scan-directive-pattern.mjs'
-import { restoredTreePrefixesAbsentFromBase } from './restored-tree-base.mjs'
 
 const SOURCE_FILE_PATTERN = /\.(?:[cm]?[jt]sx?)$/
 const ROOT_CODE_QUALITY_IGNORED_PREFIXES = ['cloud/']
@@ -164,8 +163,6 @@ export function collectAddedLineRanges(
   const comparisonBase =
     resolvePullRequestDiffBase(root, null) ??
     runGit(root, ['merge-base', resolveBase(root, requestedBase), 'HEAD']).trim()
-  const restoredTrees = restoredTreePrefixesAbsentFromBase(root, comparisonBase)
-  const isRestoredTree = (file) => restoredTrees.some((prefix) => file.startsWith(prefix))
   const changedEntries = splitNullDelimited(
     runGit(root, ['diff', '--name-status', '--find-renames', '-z', comparisonBase, '--'])
   )
@@ -190,7 +187,7 @@ export function collectAddedLineRanges(
   const rangesByFile = new Map()
 
   for (const file of changedFiles) {
-    if (!includePath(file) || isRestoredTree(file) || !existsSync(path.join(root, file))) {
+    if (!includePath(file) || !existsSync(path.join(root, file))) {
       continue
     }
     const source = renamedSources.get(file)
@@ -213,7 +210,7 @@ export function collectAddedLineRanges(
 
   for (const file of untrackedFiles) {
     const absolutePath = path.join(root, file)
-    if (!includePath(file) || isRestoredTree(file) || !existsSync(absolutePath)) {
+    if (!includePath(file) || !existsSync(absolutePath)) {
       continue
     }
     const lineCount = readFileSync(absolutePath, 'utf8').split(/\r?\n/).length
