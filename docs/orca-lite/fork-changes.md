@@ -2,7 +2,7 @@
 
 orca-lite is the intranet-deployment fork of Orca: the same runtime and web UI, packaged to run on one always-on household host and reached from browsers on the local network. The positioning and day-to-day rules live in [`AGENTS.md`](../../AGENTS.md); this file records the fork's delta against upstream, so an upstream merge can tell fork work from upstream work.
 
-Baseline: `StablyAI/orca` @ `e6cc3af` (merge base of round 6). The tree is **upstream-complete**: every upstream path exists at upstream content. The fork's whole delta is **29 paths** — 21 modified files and 8 added files (including the CJK font license upstream keeps at `mobile/assets/fonts/FiraCode-OFL.txt` and the fork serves as `MapleMonoNF-CN-OFL.txt`). The 4,349 restored upstream files (30.68 MB: `mobile/`, `cloud/apps/*`, the Electron shell, `Casks/`, workflows) are not fork work; do not edit them.
+Baseline: `StablyAI/orca` @ `3b140bc` (`upstream/main` as of 2026-12-07; the restore itself was cut at `e6cc3af`). The tree is **upstream-complete**: every upstream path exists at upstream content. The fork's whole delta is **29 paths** — 21 modified files and 8 added files (including the CJK font license upstream keeps at `mobile/assets/fonts/FiraCode-OFL.txt` and the fork serves as `MapleMonoNF-CN-OFL.txt`). The 4,349 restored upstream files (30.68 MB: `mobile/`, `cloud/apps/*`, the Electron shell, `Casks/`, workflows) are not fork work; do not edit them.
 
 ## Removed
 

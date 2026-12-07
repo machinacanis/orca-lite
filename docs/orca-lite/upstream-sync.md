@@ -104,7 +104,7 @@ The workflows are **upstream-owned**, not fork-maintained. Restore every file ve
 
 ## Current state
 
-As of 2026-12-07: `main` sits on upstream base `249fd583168` (round 6) and its delta to `upstream/main` is the 29-path lite layer (21 modified, 8 added). The parity assertion above passes.
+As of 2026-12-07: the `restore/full-upstream-parity` branch merged `upstream/main` @ `3b140bc` and its delta to `upstream/main` is the 29-path lite layer (21 modified, 8 added). The parity assertion above prints nothing.
 
 ## Cadence
 
