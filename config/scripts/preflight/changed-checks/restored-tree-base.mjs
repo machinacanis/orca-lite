@@ -1,7 +1,13 @@
 import { spawnSync } from 'node:child_process'
 
 /** Trees a restore PR adds wholesale: their contents are upstream, not new fork code. */
-export function restoredTreePrefixesAbsentFromBase(root, comparisonBase, prefixes) {
+export const RESTORED_TREE_PREFIXES = ['cloud/apps/', 'mobile/']
+
+export function restoredTreePrefixesAbsentFromBase(
+  root,
+  comparisonBase,
+  prefixes = RESTORED_TREE_PREFIXES
+) {
   return prefixes.filter((prefix) => {
     const result = spawnSync(
       'git',

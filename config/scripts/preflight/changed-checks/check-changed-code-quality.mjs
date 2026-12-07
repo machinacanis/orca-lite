@@ -164,7 +164,7 @@ export function collectAddedLineRanges(
   const comparisonBase =
     resolvePullRequestDiffBase(root, null) ??
     runGit(root, ['merge-base', resolveBase(root, requestedBase), 'HEAD']).trim()
-  const restoredTrees = restoredTreePrefixesAbsentFromBase(root, comparisonBase, ['mobile/'])
+  const restoredTrees = restoredTreePrefixesAbsentFromBase(root, comparisonBase)
   const isRestoredTree = (file) => restoredTrees.some((prefix) => file.startsWith(prefix))
   const changedEntries = splitNullDelimited(
     runGit(root, ['diff', '--name-status', '--find-renames', '-z', comparisonBase, '--'])
