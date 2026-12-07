@@ -3342,8 +3342,7 @@
         "workspaceSection": "工作区",
         "noWorkspaceYet": "暂无",
         "issueDescriptionLabel": "议题描述",
-        "namedUserUpdatedIssue": "{{name}} 更新了议题 · {{time}}",
-        "someoneUpdatedIssue": "有人更新了议题 · {{time}}"
+        "issueUpdated": "更新于 {{time}}"
       },
       "LinearItemDrawer": {
         "04008e6c46": "启动工作区",
@@ -7455,6 +7454,7 @@
               "lockedReason": "此工作区被 Git 锁定，Git 报告：{{value0}}，请在其仓库中运行 git worktree unlock <worktree-path>，然后重试删除",
               "unstoppedPty": "Orca 无法确认此工作区中的每个终端都已退出，因此在删除任何文件前已停止，可使用强制删除仍然移除",
               "unstoppedPtyLive": "此工作区仍有正在运行的终端，因此 Orca 在删除任何文件前已停止，强制删除会终止这些终端并丢弃其中未提交的工作，",
+              "runningAgentSession": "Orca 无法确认此工作区中的代理会话是否已全部关闭。如仍要删除此工作区，请选择“强制删除”。",
               "runningAgentSessionLive": "此工作区仍有正在运行且 Orca 无法关闭的代理会话。“强制删除”会丢弃这些会话持有的所有工作。",
               "submodules": "此工作区包含子模块，Git 只能通过强制删除来移除它，强制删除还会永久删除这些子模块中从未推送的内容：提交、本地分支和贮藏"
             },
@@ -20990,6 +20990,7 @@
         "autoReviewApproveHint": "{{agent}} 可以将这个操作原样重试一次，重试仍会经过其审查",
         "truncatedResponse": "提供方响应已截断（原始大小：{{bytes}} 字节）",
         "accountSwitch": "本轮将在 {{from}} 上完成，你的下一条消息将使用 {{to}}",
+        "antigravityNativeAccountChanged": "本机 Antigravity 账户已更改。请在“AI 提供商账户”中重新选择账户，再启动 agy。",
         "accountNotMoved": "无法将此聊天切换到 {{to}}：{{reason}}",
         "forkedFrom": "分支来源",
         "forkedFromUnknown": "分支来源：另一个聊天",
@@ -22243,9 +22244,7 @@
         "stepBlocked": "关闭或清除备注后才能切换图片",
         "title": "备注",
         "undo": "撤销",
-        "zoom": "缩放",
         "zoomIn": "放大",
-        "zoomOut": "缩小",
         "annotateTooLarge": "这张图片太大，无法绘制备注（超过 3300 万像素）。",
         "imageNotReady": "图片尚未准备好。",
         "closeNoMessageBox": "没有可添加备注的消息框。",
@@ -23670,6 +23669,7 @@
       "markdownOpenFailed": "打开 Markdown 文件失败",
       "fileDuplicateFailed": "复制“{{name}}”失败",
       "fileCreateFailed": "创建“{{name}}”失败",
+      "undoCreateKeptContent": "“{{name}}”创建后添加了内容，因此撤销时已将其保留",
       "fileMoveFailed": "移动“{{name}}”失败",
       "fileRenameFailed": "重命名“{{name}}”失败",
       "worktreeCreateFailed": "创建工作树失败",
@@ -31546,5 +31546,10 @@
     "accessContextExpires": "访问请求 · {{source}} · {{left}} 后过期",
     "toDo": "待办",
     "rowCount_other": "{{count}} 项"
+  },
+  "workspaceCleanup": {
+    "removal": {
+      "replacementCheckoutKept": "新的仓库副本正在使用此文件夹，因此保留了该文件夹"
+    }
   }
 }
