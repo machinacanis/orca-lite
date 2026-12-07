@@ -2,7 +2,11 @@
 
 orca-lite is the intranet-deployment fork of Orca: the same runtime and web UI, packaged to run on one always-on household host and reached from browsers on the local network. The positioning and day-to-day rules live in [`AGENTS.md`](../../AGENTS.md); this file records the fork's delta against upstream, so an upstream merge can tell fork work from upstream work.
 
-Baseline: `StablyAI/orca` @ `3b140bc` (`upstream/main` as of 2026-12-07; the restore itself was cut at `e6cc3af`). The tree is **upstream-complete**: every upstream path exists at upstream content. The fork's whole delta is **29 paths** — 21 modified files and 8 added files (including the CJK font license upstream keeps at `mobile/assets/fonts/FiraCode-OFL.txt` and the fork serves as `MapleMonoNF-CN-OFL.txt`). The 4,349 restored upstream files (30.68 MB: `mobile/`, `cloud/apps/*`, the Electron shell, `Casks/`, workflows) are not fork work; do not edit them. The restore PR additionally carries a temporary root-entry allowlist in `.github/scripts/check-root-directory-entries.mjs` for `Casks`, `electron.vite.config.ts`, and `mobile`, needed only while `main` predates the restore; drop those entries once `main` carries the trees.
+Baseline: `StablyAI/orca` @ `3b140bc` (`upstream/main` as of 2026-12-07; the restore itself was cut at `e6cc3af`). The tree is **upstream-complete**: every upstream path exists at upstream content. The fork's whole delta is **29 paths** at the baseline — 21 modified files and 8 added files (including the CJK font license upstream keeps at `mobile/assets/fonts/FiraCode-OFL.txt` and the fork serves as `MapleMonoNF-CN-OFL.txt`). The 4,349 restored upstream files (30.68 MB: `mobile/`, `cloud/apps/*`, the Electron shell, `Casks/`, workflows) are not fork work; do not edit them. While `main` predates the restore the PR carries three restore-window adaptations (32 paths total, 23 modified + 9 added), each keyed to the comparison base and due for removal or re-check once `main` has the trees:
+
+- `.github/scripts/check-root-directory-entries.mjs` — temporary root-entry allowlist for `Casks`, `electron.vite.config.ts`, and `mobile`; drop the entries after the merge.
+- `config/scripts/preflight/changed-checks/check-changed-code-quality.mjs` — skips `mobile/` and `cloud/apps/` in the changed-code and React Doctor gates only while those trees are absent from the comparison base; it self-heals, no cleanup needed.
+- `config/scripts/preflight/changed-checks/restored-tree-base.mjs` — the base-tree probe behind that skip.
 
 ## Removed
 
@@ -76,6 +80,8 @@ Every path below is a merge conflict candidate; the fork's version is authoritat
 | `AGENTS.md`                                                                            | fork positioning, parity assertion, workflow ownership                          |
 | `.gitignore`                                                                           | unignore `docs/orca-lite/`                                                      |
 | `.github/workflows/docs.yml`                                                           | fork docs site (the only fork-owned workflow)                                   |
+| `.github/scripts/check-root-directory-entries.mjs`                                     | restore-window root-entry allowlist (temporary)                                 |
+| `config/scripts/preflight/changed-checks/check-changed-code-quality.mjs`               | skip restored trees absent from the comparison base                             |
 
 ## Unchanged runtime surface
 
