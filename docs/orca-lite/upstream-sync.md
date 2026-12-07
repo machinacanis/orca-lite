@@ -14,9 +14,9 @@ This clone is partial (`blob:none`) with `upstream` as the promisor, so keep tha
 
 ## Merge, don't rebase
 
-The fork delta is ~29 paths: a lite layer on top of an upstream-complete tree. Rebasing replays those patches onto the new upstream; a merge resolves conflicts once and keeps upstream history intact. Never squash upstream commits, and never `git merge -X ours upstream/main`: that silently drops upstream changes to files both sides touched.
+The fork delta is ~30 paths: a 29-path lite layer on top of an upstream-complete tree, plus one upstream-owned react-compiler baseline correction that converges as soon as upstream edits that file. Rebasing replays those patches onto the new upstream; a merge resolves conflicts once and keeps upstream history intact. Never squash upstream commits, and never `git merge -X ours upstream/main`: that silently drops upstream changes to files both sides touched.
 
-Expect 0–1 conflicts per round. Every restored tree (`mobile/`, `cloud/apps/`, `Casks/`, the Electron shell) matches the merge base byte for byte, so upstream edits apply cleanly. Only the 21 modified lite-layer files can conflict, and only when upstream edits the same hunk. Do not hand-edit restored files: that turns a clean upstream change into a conflict next round.
+Expect 0–1 conflicts per round. Every restored tree (`mobile/`, `cloud/apps/`, `Casks/`, the Electron shell) matches the merge base byte for byte, so upstream edits apply cleanly. Only the 22 modified files (21 lite-layer files plus the baseline correction) can conflict, and only when upstream edits the same hunk. Do not hand-edit restored files: that turns a clean upstream change into a conflict next round.
 
 ## Procedure
 
@@ -29,7 +29,7 @@ Expect 0–1 conflicts per round. Every restored tree (`mobile/`, `cloud/apps/`,
    git log --oneline --no-decorate main..upstream/main
    ```
 
-2. Read the incoming delta, and check whether it lands on the 21 lite-layer files.
+2. Read the incoming delta, and check whether it lands on the 22 modified files.
 
    ```bash
    git diff --stat main...upstream/main
@@ -61,7 +61,7 @@ Expect 0–1 conflicts per round. Every restored tree (`mobile/`, `cloud/apps/`,
      electron.vite.config.ts src/main/index.ts
    ```
 
-   Also check that the fork's entire delta is still the lite layer: `git diff --stat "$BASE" HEAD` should list ~29 paths (21 modified, 8 added).
+   Also check that the fork's entire delta is still the lite layer plus the one baseline correction: `git diff --stat "$BASE" HEAD` should list ~30 paths (22 modified, 8 added).
 
 6. Install and verify.
 
@@ -104,8 +104,8 @@ The workflows are **upstream-owned**, not fork-maintained. Restore every file ve
 
 ## Current state
 
-As of 2026-12-07: the `restore/full-upstream-parity` branch merged `upstream/main` @ `3b140bc` and its delta to `upstream/main` is the 29-path lite layer (21 modified, 8 added). The parity assertion above prints nothing.
+As of 2026-12-07: `main` merged `upstream/main` @ `0814610` in `dfa390cf17f5` (PR #8), and its delta to `upstream/main` is the 30-path layer — the 29-path lite layer (21 modified, 8 added) plus the react-compiler baseline correction. The parity assertion above prints nothing.
 
 ## Cadence
 
-Sync before starting fork work that touches runtime files, and after any upstream release worth running at home. Waiting longer no longer adds modify/delete pairs — it only adds upstream edits to the 21 lite-layer files and ordinary upstream changes that merge cleanly.
+Sync before starting fork work that touches runtime files, and after any upstream release worth running at home. Waiting longer no longer adds modify/delete pairs — it only adds upstream edits to the 22 modified files and ordinary upstream changes that merge cleanly.
