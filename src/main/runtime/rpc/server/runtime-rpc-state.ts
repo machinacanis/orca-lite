@@ -109,6 +109,7 @@ export class RuntimeRpcState {
   // Rebind swaps transports inside session wiring so captured relay sockets remain attached.
   protected detachWebSocketWiring: (() => void) | null = null
   protected mobileRelayPairingProvider: MobileRelayPairingProvider | null = null
+  // Why nullable: launch sets both for every runtime process; in-process test servers may not.
   protected mobileDesktopRelay: MobileDesktopRelay | null = null
   protected mobileRelayHostCatalog: MobileRelayHostCatalog | null = null
   protected detachPairedServerRows: (() => void) | null = null
@@ -116,6 +117,7 @@ export class RuntimeRpcState {
   protected readonly declaredDesktopClients = new DeclaredDesktopClients()
   protected readonly relayedRuntimeClients = new RelayedRuntimeClients()
   protected readonly authenticatedSourceRecorder: AuthenticatedSourceRecorder
+  // Why: lets an automatic mint install a provider whose launch-time construction failed.
   protected mobileRelayPairingProviderInstaller: (() => Promise<unknown>) | null = null
   protected mobileRelayPairingOfferQueue: Promise<void> = Promise.resolve()
   protected mobileRelayPairingOfferInFlight: {
@@ -130,6 +132,7 @@ export class RuntimeRpcState {
   protected onDesktopPairingNotification:
     | ((notification: DesktopPairingNotification) => void)
     | null = null
+
   protected emitDesktopPairingNotification(notification: DesktopPairingNotification): void {
     try {
       this.onDesktopPairingNotification?.(notification)
@@ -157,6 +160,7 @@ export class RuntimeRpcState {
   protected idleStopFenced = false
   /** An update candidate answers no client and names no runtime until its cutover commits. */
   protected candidateFenced = false
+
   constructor({
     runtime,
     userDataPath,

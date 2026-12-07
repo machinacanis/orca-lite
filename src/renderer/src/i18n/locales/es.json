@@ -27521,7 +27521,8 @@
     }
   },
   "startupFailure": {
-    "title": "Orca no pudo iniciarse"
+    "title": "Orca no pudo iniciarse",
+    "finishFailed": "Orca no pudo terminar de iniciarse: {{detail}}"
   },
   "wslDriveProject": {
     "label": "Git",

@@ -27534,7 +27534,8 @@
     }
   },
   "startupFailure": {
-    "title": "Não foi possível iniciar o Orca"
+    "title": "Não foi possível iniciar o Orca",
+    "finishFailed": "O Orca não conseguiu concluir a inicialização: {{detail}}"
   },
   "browserExtensions": {
     "permission": {
