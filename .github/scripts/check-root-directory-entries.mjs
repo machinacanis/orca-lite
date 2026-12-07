@@ -16,11 +16,7 @@ const REVIEWED_ROOT_ENTRIES = new Set([
   '.coderabbit.yaml',
   '.mcp.json',
   'cloud',
-  'opencode.json',
-  // Restored upstream trees; base main predates them. Drop once main carries them.
-  'Casks',
-  'electron.vite.config.ts',
-  'mobile'
+  'opencode.json'
 ])
 
 function checkRootDirectoryEntries(argv) {
