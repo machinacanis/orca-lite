@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Starts the headless orcad server with the built browser client.
-// Desktop and mobile client builds are intentionally absent from this fork.
+// lite:build ships the browser client and its mobile-web bundle; the desktop shell stays upstream parity.
 
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'

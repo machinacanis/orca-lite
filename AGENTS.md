@@ -2,10 +2,11 @@
 
 **orca-lite** is the intranet-deployment fork of Orca: the same agent runtime and web UI, packaged to run on **one household-grade host** — a mini PC, NAS, or home server that stays on — and reached from browsers on the local network.
 
-- **Product surface**: headless `orcad` + the browser client. `pnpm lite:build` writes `out/web` and `out/orcad`; `pnpm lite:start` serves both; the client is `http://<host>:6768/web-index.html`.
+- **Product surface**: headless `orcad` + the browser client and its mobile-web bundle. `pnpm lite:build` writes `out/mobile-web`, `out/web` and `out/orcad`; `pnpm lite:start` serves them. The browser client is `http://<host>:6768/web-index.html`; the phone bundle goes to paired phones over the authenticated `mobileWeb.bundle.*` RPC (there is no static `/mobile-web` HTTP route).
 - **Deployment target**: a single host on a LAN. Assume modest CPU/RAM, no GPU, no public ingress, no cloud account, no orchestrator.
 - **One host, one identity**: `pnpm lite:provision` exports one shared web identity to `~/.orca/web-auth.json` — the Ed25519 device key on https/localhost, the pairing token on plain http — which the server injects before the client boots so every browser in the house reuses it. Per-browser pairing is the fallback, not the normal path.
-- **Not in this fork**: the Electron desktop shell, the mobile app, Casks, and `cloud/apps/*` (relay, relay-edge, push, …). `cloud/packages/*` survive only as shared contracts. Do not restore these trees or add cloud-only features and dependencies.
+- **Upstream-complete tree**: every upstream tree is present — `mobile/`, `cloud/apps/*`, `cloud/packages/*`, the Electron shell (`src/main/index.ts`, `electron.vite.config.ts`), `Casks/`, `native/`, `tests/`. The fork is upstream content plus a 29-path lite layer (launcher, shared web identity, CJK typography, `package.json` identity/scripts, fork docs). Never trim a restored tree or take an upstream deletion; the desktop shell and native mobile apps are source parity, not shipped here. Parity assertion: `git diff --stat upstream/main HEAD -- mobile cloud/apps Casks cloud/packages electron.vite.config.ts src/main/index.ts` must print nothing.
+- **Workflows**: `.github/workflows` is upstream-owned; every file is restored verbatim except `docs.yml`, which belongs to the fork. Disable an unrunnable workflow in GitHub settings instead of editing the file; Blacksmith/xcode label substitutions are the only permitted edits.
 - **Network posture**: `orcad` binds loopback by default and admits only localhost, LAN, and Tailscale peers unless `--allow-public`. The home deployment binds `0.0.0.0` with `--refuse-public`; the credential route and the WebSocket refuse public sources. Intranet access is the supported case; never make the public internet, a relay, or a hosted service a requirement.
 
 # Never steal focus
@@ -34,7 +35,7 @@ All UI work — layout, color, typography, spacing, component selection, UX beha
 
 # Web Client UI Validation
 
-- No Electron shell in this fork; validate the browser client, never a desktop window. Do not use computer-use for Orca UI validation.
+- The desktop shell exists for upstream parity but is not the shipped surface; validate the browser client (desktop viewport and mobile-web), never a desktop window. Do not use computer-use for Orca UI validation.
 - Production shape: `pnpm lite:build && pnpm lite:start`, then open `http://127.0.0.1:6768/web-index.html` in a real browser. For a LAN check, start `orcad` with `--bind <LAN IP>` or `--bind 0.0.0.0` — an explicit operator choice, not a default.
 - Dev shape: `pnpm dev:web` (Vite on 127.0.0.1).
 - Rendered UI checks need an explicit, reproducible viewport and state; screenshot presentational components without a server with `pnpm fixtures:shot <id>` ([fixtures](docs/agents-md-refs/component-fixtures.md)).

@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  ORCAD_MOBILE_WEB_MANIFEST,
   ORCAD_VERSION,
   orcadArtifactFilenames
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
@@ -15,12 +14,9 @@ export function computeOrcadFullVersion(
   { target, agentBrowserFilename, standalone = false }
 ) {
   const hash = createHash('sha256')
-  const mobileWebAssets = existsSync(join(artifactDir, ORCAD_MOBILE_WEB_MANIFEST))
-    ? readOrcadMobileWebAssetFilenames(artifactDir)
-    : []
   const filenames = standalone
-    ? orcadStandaloneArtifactFilenames(target, mobileWebAssets)
-    : orcadArtifactFilenames(target, mobileWebAssets)
+    ? orcadStandaloneArtifactFilenames(target, readOrcadMobileWebAssetFilenames(artifactDir))
+    : orcadArtifactFilenames(target, readOrcadMobileWebAssetFilenames(artifactDir))
   for (const filename of filenames) {
     const artifactPath = join(artifactDir, filename)
     if (!existsSync(artifactPath)) {
