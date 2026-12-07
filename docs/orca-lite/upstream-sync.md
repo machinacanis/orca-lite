@@ -52,7 +52,7 @@ Expect 0–1 conflicts per round. Every restored tree (`mobile/`, `cloud/apps/`,
 
    - Upstream owns every path outside the lite layer. A conflict in a restored tree means the fork strayed from parity: take the upstream file (`git restore --source=upstream/main -- <path>`) and let the next assertion prove it.
    - Content conflict in a file from [fork-changes](./fork-changes.md#modified-upstream-files): keep the fork behavior, re-apply it on top of upstream's change when upstream rewrote the surrounding code.
-   - `package.json`: keep `name: orca-lite`, `private`, `bin`, the `lite:*` scripts, the mandatory `build:mobile-web` step in `lite:build`, and `ORCA_LITE_SKIP_GLIBC_FLOOR=1` on `build:orcad`.
+   - `package.json`: keep `name: orca-lite`, `private`, `main`, the `orca` + `orca-lite` bins, the `lite:*` scripts, and the mandatory `build:mobile-web` step in `lite:build`.
 
 5. Assert tree parity. This is the whole point of the restored tree and must print nothing.
 
@@ -97,7 +97,7 @@ The workflows are **upstream-owned**, not fork-maintained. Restore every file ve
 | A restored file was hand-edited                                                                | next sync reports a modify/delete or content conflict      | `git restore --source=upstream/main` the file; move the fork change into the lite layer                                                           |
 | Upstream rewrites the web client entry (more than one module script, different tag shape)      | shared identity silently skipped; browser asks to pair     | `injectLiteWebAuth` returns `null` by design — check `curl -sI http://127.0.0.1:6768/web-auth/state.json` and adapt the injection to the new HTML |
 | Upstream changes the mobile-web build contract                                                 | `lite:build` fails before `build:orcad`                    | update `lite:build` to run the upstream `build:mobile-web` step; the bundle is mandatory                                                          |
-| Upstream drops `ORCA_LITE_SKIP_GLIBC_FLOOR` from `build:orcad`                                 | local build fails the glibc floor check                    | re-apply it in `package.json`                                                                                                                     |
+| Upstream removes the local glibc-floor skip                                                    | local build fails the glibc floor check                    | restore the `CI === 'true'` guard in `build-orcad-prebuilds.mjs`                                                                                  |
 | Upstream changes `--web-client-root`, `/web-index.html`, or the static handler's allowed paths | launcher starts, browser gets 404                          | re-check `run-orcad.mjs` arguments and `static-web-client-handler.ts` routes                                                                      |
 | A workflow uses a Blacksmith/xcode runner                                                      | the job queues forever                                     | `gh workflow disable <name>`; do not edit the file                                                                                                |
 | Upstream renamed `web-auth` state fields                                                       | state parses to `null`, client falls back to pairing       | update the zod schema in `src/shared/web-client/lite-web-auth.ts` and re-provision                                                                |

@@ -44,38 +44,38 @@ The state file is a credential: a private key on secure origins, a device token 
 
 ### Build and docs
 
-- `package.json` — `name: orca-lite`, `private: true`, `bin: orca-lite`, no `main`; scripts `lite:build`, `lite:build:orcad`, `lite:start`, `lite:check`, `lite:provision`; `build:orcad` sets `ORCA_LITE_SKIP_GLIBC_FLOOR=1`.
+- `package.json` — `name: orca-lite`, `private: true`, `main: ./out/main/index.js`, `bin: { orca: ./out/cli/index.js, orca-lite: ./bin/orca-lite.mjs }` (the `orca` bin and `main` keep upstream CLI/Electron gates working), scripts `lite:build`, `lite:build:orcad`, `lite:start`, `lite:check`, `lite:provision`.
 - `lite:build` = `build:mobile-web` → `build:web` → `build:orcad`. The mobile web bundle is mandatory: upstream `build-orcad.mjs` stages `out/mobile-web` and refuses a package without it, so a lite build ships the phone page or fails.
-- `config/scripts/orcad-distribution/prebuilds/build-orcad-prebuilds.mjs` — skips `verifyLinuxGlibcFloor` when `ORCA_LITE_SKIP_GLIBC_FLOOR=1`. The floor guards distributable binaries; a local build on the host that runs it does not need it.
+- `config/scripts/orcad-distribution/prebuilds/build-orcad-prebuilds.mjs` — runs `verifyLinuxGlibcFloor` only in CI (`CI=true`), and still honors `ORCA_LITE_SKIP_GLIBC_FLOOR=1`. The floor guards distributable binaries; a local build on the host that runs it does not need it, and the old `VAR=1` script prefix broke Windows shells.
 - `docs/orca-lite/*` — this file and the upstream sync procedure; `.gitignore` unignores them with the upstream `docs/**` rule.
 
 ## Modified upstream files
 
 Every path below is a merge conflict candidate; the fork's version is authoritative for the behavior described. Everything else is upstream content.
 
-| File                                                                                   | Fork change                                                        |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `package.json`                                                                         | identity, bin, lite scripts, mandatory mobile-web, glibc skip flag |
-| `config/scripts/orcad-distribution/prebuilds/build-orcad-prebuilds.mjs`                | skip glibc floor under the env flag                                |
-| `src/main/orcad/serve-startup/orcad-command-arguments.ts`                              | `--web-auth-file`                                                  |
-| `src/main/orcad/serve-startup/orcad-start-contract.ts`                                 | `webAuthFile` option                                               |
-| `src/main/orcad/host-runtime/orcad-runtime-rpc.ts`                                     | default identity path + env export                                 |
-| `src/main/runtime/rpc/transports/websocket/static-web-client-handler.ts`               | `/web-auth/*` routes and injection                                 |
-| `src/main/runtime/rpc/transports/websocket/ws-transport.ts`                            | passes `sourceGuard` to the static handler (functional)            |
-| `src/renderer/src/components/settings/repository/project/use-project-secrets-state.ts` | two `oxlint-disable` comments                                      |
-| `src/renderer/src/app-shell/appearance/app-font-family.ts`                             | CJK mono fallback                                                  |
-| `src/renderer/src/app-shell/appearance/app-font-family.test.ts`                        | CJK mono fallback assertions                                       |
-| `src/renderer/src/components/settings/appearance/fonts/font-suggestions.ts`            | CJK mono suggestion                                                |
-| `src/shared/app-lifecycle/appearance/app-font-family.ts`                               | CJK mono fallback                                                  |
-| `src/shared/styles/monospace-font-family.ts`                                           | CJK mono fallback                                                  |
-| `src/shared/styles/monospace-font-family.test.ts`                                      | CJK mono fallback assertions                                       |
-| `src/renderer/src/assets/main.css`                                                     | CJK `@font-face` and mono token                                    |
-| `src/renderer/src/assets/mobile-page.css`                                              | CJK font stack                                                     |
-| `src/renderer/src/assets/rich-markdown-editor.css`                                     | CJK font stack                                                     |
-| `docs/STYLEGUIDE.md`                                                                   | CJK typography rule                                                |
-| `AGENTS.md`                                                                            | fork positioning, parity assertion, workflow ownership             |
-| `.gitignore`                                                                           | unignore `docs/orca-lite/`                                         |
-| `.github/workflows/docs.yml`                                                           | fork docs site (the only fork-owned workflow)                      |
+| File                                                                                   | Fork change                                                                     |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `package.json`                                                                         | identity, `orca` + `orca-lite` bins, `main`, lite scripts, mandatory mobile-web |
+| `config/scripts/orcad-distribution/prebuilds/build-orcad-prebuilds.mjs`                | glibc floor only in CI (env flag can still skip)                                |
+| `src/main/orcad/serve-startup/orcad-command-arguments.ts`                              | `--web-auth-file`                                                               |
+| `src/main/orcad/serve-startup/orcad-start-contract.ts`                                 | `webAuthFile` option                                                            |
+| `src/main/orcad/host-runtime/orcad-runtime-rpc.ts`                                     | default identity path + env export                                              |
+| `src/main/runtime/rpc/transports/websocket/static-web-client-handler.ts`               | `/web-auth/*` routes and injection                                              |
+| `src/main/runtime/rpc/transports/websocket/ws-transport.ts`                            | passes `sourceGuard` to the static handler (functional)                         |
+| `src/renderer/src/components/settings/repository/project/use-project-secrets-state.ts` | two `oxlint-disable` comments                                                   |
+| `src/renderer/src/app-shell/appearance/app-font-family.ts`                             | CJK mono fallback                                                               |
+| `src/renderer/src/app-shell/appearance/app-font-family.test.ts`                        | CJK mono fallback assertions                                                    |
+| `src/renderer/src/components/settings/appearance/fonts/font-suggestions.ts`            | CJK mono suggestion                                                             |
+| `src/shared/app-lifecycle/appearance/app-font-family.ts`                               | CJK mono fallback                                                               |
+| `src/shared/styles/monospace-font-family.ts`                                           | CJK mono fallback                                                               |
+| `src/shared/styles/monospace-font-family.test.ts`                                      | CJK mono fallback assertions                                                    |
+| `src/renderer/src/assets/main.css`                                                     | CJK `@font-face` and mono token                                                 |
+| `src/renderer/src/assets/mobile-page.css`                                              | CJK font stack                                                                  |
+| `src/renderer/src/assets/rich-markdown-editor.css`                                     | CJK font stack                                                                  |
+| `docs/STYLEGUIDE.md`                                                                   | CJK typography rule                                                             |
+| `AGENTS.md`                                                                            | fork positioning, parity assertion, workflow ownership                          |
+| `.gitignore`                                                                           | unignore `docs/orca-lite/`                                                      |
+| `.github/workflows/docs.yml`                                                           | fork docs site (the only fork-owned workflow)                                   |
 
 ## Unchanged runtime surface
 
